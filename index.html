@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetCmd Trainer</title>
+<style>
+:root{--bg:#f1f4f8;--pn:#fff;--ink:#17212e;--mu:#5f6f82;--ln:#d6dee8;--ac:#0d7d74;--bad:#c93c3c;--ok:#1b7d52;--on:#fff;--cisco:#1a6fd1;--junos:#a86a00;--nokia:#6a43c8;--xr:#0a8f8a;--nx:#c2410c}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1621;--pn:#15202e;--ink:#d9e2ee;--mu:#8a9bb0;--ln:#25344a;--ac:#2ec4b6;--bad:#ff6b6b;--ok:#4fd39a;--on:#06201d;--cisco:#5aa9ff;--junos:#f0a93b;--nokia:#a98bff;--xr:#4cd0c8;--nx:#ff8f5c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.m,code,.tgt,input.t,.cmd{font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
+main{max-width:820px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:19px;margin:0}
+nav{display:flex;flex-wrap:wrap;flex:1 1 100%;gap:2px;background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:3px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:6px 12px}
+button:hover{border-color:var(--ac)}
+button.p{background:var(--ac);border-color:var(--ac);color:var(--on)}
+nav button{border:0;background:none}
+nav button.on{background:var(--ac);color:var(--on)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+select,input[type=text],textarea{background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:6px 8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.box{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:12px}
+.chip{display:inline-block;padding:1px 9px;border-radius:20px;border:1px solid currentColor;font-size:13px}
+.cisco{color:var(--cisco)}.junos{color:var(--junos)}.nokia{color:var(--nokia)}.xr{color:var(--xr)}.nx{color:var(--nx)}.tg{background:none;cursor:pointer;color:var(--mu)}.tg.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.mu{color:var(--mu)}
+.tgt{background:#0b121b;color:#6f8196;border-radius:8px;padding:16px;font-size:19px;white-space:pre-wrap;word-break:break-all;min-height:62px;cursor:text;margin:10px 0}
+.tgt .ps{color:#4f6076}.tgt .ok{color:#4fd39a}.tgt .bad{color:#fff;background:#c93c3c;border-radius:2px}.tgt .ty{color:#d9e2ee}.tgt .cur{background:#27394d;color:#d9e2ee;border-radius:2px}
+input.t{position:absolute;opacity:0;width:1px;height:1px}
+.res{min-height:24px;font-weight:600}
+.row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--ln)}
+.row:first-child{border:0}
+.row .g{flex:1;min-width:0}
+.cmd{word-break:break-all}
+.sm{font-size:13px}
+.pb{height:8px;background:var(--ln);border-radius:4px;overflow:hidden;margin:8px 0 4px}.pb i{display:block;height:100%;background:var(--ac)}
+.pin{width:100%;margin-top:4px;padding:3px 8px}
+.opt{display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;overflow-wrap:anywhere}
+.opt.ok{border-color:var(--ok);color:var(--ok)}.opt.no{border-color:var(--bad);color:var(--bad)}
+.warn{border-color:var(--bad);color:var(--bad)}
+.f{display:grid;grid-template-columns:110px 1fr;gap:8px}
+.f .w{grid-column:1/-1}
+.bars{display:flex;gap:3px;align-items:flex-end;height:60px}
+.bars i{flex:1;background:var(--ac);min-height:2px;border-radius:2px 2px 0 0}
+.term{background:#0b121b;color:#c3cfdd;border-radius:8px;padding:12px 16px;margin:10px 0;font:13px/1.45 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;white-space:pre;overflow:auto}
+#scX{max-height:380px;cursor:text}#scX form{display:flex;align-items:flex-end;gap:8px}#scX input{flex:1;min-width:120px;background:none;border:0;padding:0;color:#4fd39a;font:inherit;outline:0}#scX:focus-within{outline:2px solid var(--ac)}
+#stk{visibility:hidden;font-weight:700;border:2px solid currentColor;border-radius:20px;padding:1px 12px;font-size:14px}
+#ban{position:fixed;left:50%;top:28%;transform:translateX(-50%);opacity:0;pointer-events:none;z-index:9;background:var(--pn);color:var(--ink);border:2px solid var(--ac);border-radius:14px;padding:10px 26px;font-size:26px;font-weight:800;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.fx{position:fixed;left:50%;top:32%;pointer-events:none;z-index:8}.fx i{position:absolute;width:8px;height:12px;border-radius:2px}
+.opt:disabled{opacity:.55;cursor:default}
+[hidden]{display:none!important}
+</style></head><body><div id="ban" aria-hidden="true"></div><main>
+<header><h1>NetCmd Trainer</h1><span id="stk" role="status"></span>
+<nav id="nav"><button data-v="drill" class="on">Drill</button><button data-v="quiz">Quiz</button><button data-v="scen">Scenarios</button><button data-v="decks">Decks</button><button data-v="notes">Notes</button><button data-v="stats">Stats and backup</button></nav></header>
+
+<section id="drill">
+ <div class="bar">
+  <select id="fF" aria-label="Tag"></select>
+  <label class="sm" style="align-self:center"><input type="checkbox" id="fOrd" checked> In order</label>
+  <select id="fV" aria-label="Vendor"><option value="">All vendors</option><option value="cisco">Cisco IOS</option><option value="xr">IOS XR</option><option value="nx">NX-OS</option><option value="junos">Junos</option><option value="nokia">Nokia SR OS</option></select>
+  
+  <select id="fM" aria-label="Mode"><option value="auto">Auto: copy, then recall</option><option value="copy">Always copy</option><option value="recall">Always recall</option><option value="blind">Blind: task name only (pick a tag)</option></select>
+  <button id="spS">60s sprint</button><button id="dl">Daily 10</button>
+ </div>
+ <div class="bar sm"><label><input type="checkbox" id="oVary"> Random values</label><label><input type="checkbox" id="oOut"> Sample output</label><label><input type="checkbox" id="oFull"> Require full commands</label></div>
+ <div class="box m" id="spb" style="font-size:17px" hidden></div>
+ <div class="box" id="card">
+  <div><span id="chip" class="chip"></span> <span id="mode" class="mu sm"></span></div>
+  <p id="desc" style="margin:8px 0 0"></p><div id="vals" class="m sm mu"></div>
+  <div class="tgt" id="tgt"></div>
+  <input class="t" id="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the command">
+  <div class="res" id="res" role="status"></div><div class="term" id="help" hidden></div><div class="term" id="out" tabindex="0" aria-label="Sample output" hidden></div><div id="oq" hidden></div>
+  <div class="bar" style="margin:8px 0 0"><button id="chk" class="p">Check (Enter)</button><button id="tab">Complete (Tab)</button><button id="hlp">Help (?)</button><button id="rev">Reveal</button><button id="skip">Skip (Esc)</button><button id="next" class="p" hidden>Next (Enter)</button></div>
+ </div>
+ <div class="mu sm" id="ses"></div>
+ <p id="empty" class="mu" hidden>No commands match these filters. Add some in Notes.</p>
+</section>
+
+<section id="scen" hidden><div id="scL"></div>
+ <div id="scR" hidden><div class="box"><span id="scC" class="chip"></span> <b id="scT"></b><p id="scS"></p>
+  <div class="term" id="scX"><div id="scO" role="log"></div><form id="scF"><span id="scP"></span><input id="scI" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type a command to investigate"></form></div>
+  <div class="bar"><button id="scH">Hint</button><button id="scB">All scenarios</button><span id="scM" class="sm mu" style="align-self:center" role="status"></span></div>
+  <div id="scQ"></div><p id="scW"></p></div></div></section>
+
+<section id="decks" hidden><div id="dk"></div></section>
+
+<section id="quiz" hidden>
+ <div class="bar">
+  <select id="qF" aria-label="Tag"></select>
+  <select id="qW" aria-label="Vendor"><option value="">All vendors</option><option value="cisco">Cisco IOS</option><option value="xr">IOS XR</option><option value="nx">NX-OS</option><option value="junos">Junos</option><option value="nokia">Nokia SR OS</option></select>
+  <select id="qD" aria-label="Direction"><option value="c">Pick the command from its function</option><option value="d">Pick the function from the command</option><option value="m">Mixed</option><option value="t">Translate between vendors</option></select>
+ </div>
+ <div class="box" id="qB">
+  <div><span id="qChip" class="chip"></span> <span id="qL" class="mu sm"></span></div>
+  <p id="qQ" style="font-size:18px;margin:10px 0"></p>
+  <div id="qO"></div>
+  <div class="res" id="qR"></div>
+  <div class="bar" style="margin:8px 0 0"><button id="qN" class="p" hidden>Next (Enter)</button></div>
+ </div>
+ <div class="mu sm" id="qS"></div>
+ <p id="qE" class="mu" hidden>The quiz needs at least 2 commands with a description in your notes. Add descriptions in Notes, or pick a tag with described commands.</p>
+</section>
+
+<section id="notes" hidden>
+ <div class="box"><div class="f">
+  <select id="nV" aria-label="Vendor"><option value="cisco">Cisco IOS</option><option value="xr">IOS XR</option><option value="nx">NX-OS</option><option value="junos">Junos</option><option value="nokia">Nokia SR OS</option></select>
+  <input type="text" id="nC" class="m" placeholder="Command" aria-label="Command">
+  <input type="text" id="nD" class="w" placeholder="What it does" aria-label="Description">
+  <div id="nTg" class="w bar" style="margin:0;max-height:120px;overflow:auto"></div>
+  <input type="text" id="nT" class="w" placeholder="New tags, comma separated" aria-label="New tags">
+  <input type="text" id="nP" class="w m" list="pl-cisco" placeholder="Prompt when typing it (optional), for example Router(config-if)#" aria-label="Prompt">
+ </div>
+ <div class="bar" style="margin:10px 0 0"><button id="nS" class="p">Add command</button><button id="nX" hidden>Cancel edit</button><span id="nM" class="sm mu" style="align-self:center"></span></div></div>
+ <div class="box"><b>Tags</b> <span class="sm mu">A tag groups commands in an order you set. One command can have many tags. Pick a tag in Drill to practice it.</span>
+  <div class="bar" style="margin-top:8px"><input type="text" id="fN" placeholder="New tag name" aria-label="Tag name"><button id="fAdd" class="p">Create tag</button><span id="fM" class="sm mu" style="align-self:center"></span></div>
+  <div id="fl"></div></div>
+ <div id="pls"></div>
+ <div class="bar"><input type="text" id="q" placeholder="Search commands" aria-label="Search"><select id="qV" aria-label="Vendor filter"><option value="">All vendors</option><option value="cisco">Cisco IOS</option><option value="xr">IOS XR</option><option value="nx">NX-OS</option><option value="junos">Junos</option><option value="nokia">Nokia SR OS</option></select></div>
+ <div class="box" id="list"></div>
+</section>
+
+<section id="stats" hidden>
+ <div class="box warn" id="bk" hidden></div>
+ <div class="box"><div id="sum"></div></div>
+ <div class="box"><b>Last 14 days</b><div class="bars" id="bars" style="margin-top:8px"></div></div>
+ <div class="box"><b>Weak spots</b><div id="weak"></div></div>
+ <div class="box"><b>Prompts</b> <span class="sm mu">The prompt Drill shows for each platform. Type \n for a line break, as in Junos config mode and MD-CLI.</span><div id="pr"></div></div>
+ <div class="box"><b>Backup</b>
+  <p class="mu sm">Progress is saved in this browser automatically. Export a file to keep a copy or move it to another machine.</p>
+  <div class="bar"><button id="ex" class="p">Export JSON</button><button id="imM">Import and merge</button><button id="imR">Import and replace</button></div>
+  <input type="file" id="fi" accept=".json,application/json" hidden>
+  <div id="bm" class="sm mu"></div></div>
+</section>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const VN={cisco:'Cisco IOS',xr:'IOS XR',nx:'NX-OS',junos:'Junos',nokia:'Nokia SR OS'},
+PS={cisco:'Router#',xr:'RP/0/RP0/CPU0:router#',nx:'switch#',junos:'user@router>',nokia:'[/]\\nA:admin@sr1#'};
+const PRESETS={
+cisco:['Router>','Router#','Router(config)#','Router(config-if)#','Router(config-router)#','Router(config-line)#'],
+xr:['RP/0/RP0/CPU0:router#','RP/0/RP0/CPU0:router(config)#','RP/0/RP0/CPU0:router(config-if)#','RP/0/RP0/CPU0:router(config-ospf)#','RP/0/RP0/CPU0:router(config-ospf-ar)#','RP/0/RP0/CPU0:router(config-bgp)#','RP/0/RP0/CPU0:router(config-bgp-nbr)#'],
+nx:['switch#','switch(config)#','switch(config-if)#','switch(config-router)#','switch(config-vlan)#'],
+junos:['user@router>','[edit]\\nuser@router#','[edit interfaces]\\nuser@router#','[edit protocols ospf]\\nuser@router#','[edit protocols bgp]\\nuser@router#'],
+nokia:['[/]\\nA:admin@sr1#','(ex)[/configure]\\nA:admin@sr1#','*(ex)[/configure]\\nA:admin@sr1#','(ex)[/configure router "Base"]\\nA:admin@sr1#','(gl)[/configure]\\nA:admin@sr1#','(pr)[/configure]\\nA:admin@sr1#']};
+$('#pls').innerHTML=Object.entries(PRESETS).map(([v,a])=>`<datalist id="pl-${v}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`).join('');
+const basePs=v=>(S.ps&&S.ps[v])||PS[v];
+const IV=[0,10,1440,4320,10080,23040],KEY='netcmd.v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt=m=>m<1?'now':m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d';
+const mk=(v,c,d,t,p)=>({id:uid(),v,c,d:d||'',t:(t||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),box:0,due:0,att:0,miss:0,best:0,p:p||''});
+const SEED=`cisco~show ip interface brief~Interface IPs and status~interfaces
+cisco~show ip route~Routing table~routing
+cisco~show ip protocols~Active routing protocols and timers~routing
+cisco~show running-config | section bgp~Only the BGP part of the config~config,bgp
+cisco~show ip ospf neighbor~OSPF adjacencies and states~ospf
+cisco~show ip bgp summary~BGP neighbors and prefix counts~bgp
+cisco~show interfaces status~Port status, VLAN, speed, duplex~interfaces,switching
+cisco~show vlan brief~VLANs and member ports~switching
+cisco~show cdp neighbors detail~Neighbor IPs, platforms and ports~discovery
+cisco~show spanning-tree~STP state per VLAN~switching
+cisco~show etherchannel summary~Port-channel members and flags~switching
+cisco~show mac address-table~Learned MAC addresses~switching
+cisco~show logging | include %LINK~Filter logs for link events~logs
+cisco~copy running-config startup-config~Save the config~config
+cisco~show version~IOS version, uptime, hardware~system
+junos~show route~Routing table~routing
+junos~show route protocol bgp~Only BGP routes~routing,bgp
+junos~show interfaces terse~Interface status and IPs~interfaces
+junos~show bgp summary~BGP neighbors and prefix counts~bgp
+junos~show ospf neighbor~OSPF adjacencies~ospf
+junos~show configuration | display set~Config as set commands~config
+junos~show | compare~Candidate vs active config diff~config~[edit]\\nuser@router#
+junos~commit confirmed 5~Commit with auto-rollback in 5 minutes~config~[edit]\\nuser@router#
+junos~rollback 1~Load the previous config~config~[edit]\\nuser@router#
+junos~show system alarms~Active system alarms~system
+junos~show chassis hardware~Serial numbers and modules~system
+junos~show arp no-resolve~ARP table without DNS lookups~interfaces
+junos~show log messages | last 50~Recent syslog lines~logs
+nokia~show router route-table~Routing table~routing
+nokia~show router interface~Router interfaces and status~interfaces
+nokia~show router bgp summary~BGP neighbors and prefix counts~bgp
+nokia~show router ospf neighbor~OSPF adjacencies~ospf
+nokia~show router arp~ARP table~interfaces
+nokia~show port~Port state and speed~interfaces
+nokia~show service id 1 base~Service summary and status~services
+nokia~show router mpls lsp~MPLS LSP status~mpls
+nokia~show system information~Version, uptime, name~system
+nokia~show card state~Card operational state~system
+nokia~show log log-id 99~Default memory log~logs
+nokia~admin save~Save the configuration~config`.split('\n').map(l=>{const p=l.split('~');return mk(...p)});
+
+/* Clean anything read from storage or a file: safe ids, right types, no stray fields. */
+function norm(o,fresh){const map=Object.create(null),used=new Set(fresh?S.cards.map(c=>c.id):[]),num=(x,hi)=>Math.min(hi,Math.max(0,Number.isFinite(+x)?+x:0)),str=x=>typeof x==='string'?x:'',arr=x=>Array.isArray(x)?x:[],obj=x=>x&&typeof x==='object'?x:{};
+ const id=x=>{const n=/^[\w-]{1,40}$/.test(x)&&!used.has(x)?String(x):uid();used.add(n);return n};
+ const cards=arr(o.cards).filter(c=>c&&Object.hasOwn(VN,c.v)&&typeof c.c==='string'&&c.c.trim()).map(c=>{const n=id(c.id);map[c.id]=n;
+  return{id:n,v:c.v,c:c.c,d:str(c.d),t:arr(c.t).filter(t=>typeof t==='string'&&t.trim()),box:Math.round(num(c.box,5)),due:num(c.due,8e15),att:num(c.att,1e9),miss:num(c.miss,1e9),best:num(c.best,1e6),ty:num(c.ty,1e9),p:str(c.p)}});
+ const folders=arr(o.folders).filter(f=>f&&f.name).map(f=>{const ids=arr(f.ids),pp=Array.isArray(f.pp)?f.pp:ids.map(i=>obj(f.ps)[i]),n={id:id(f.id),name:String(f.name),ids:ids.map(i=>map[i]||''),pp:ids.map((_,k)=>str(pp[k]))};if(typeof f.dk==='string')n.dk=f.dk;return n});
+ const log={},ps={},scn={};Object.entries(obj(o.log)).forEach(([k,v])=>{if(/^\d{4}-\d\d-\d\d$/.test(k))log[k]=num(v,1e6)});
+ Object.keys(VN).forEach(v=>{if(str(obj(o.ps)[v]))ps[v]=o.ps[v]});
+ SCN.forEach(x=>{const n=num(obj(o.scn)[x.id],99);if(n)scn[x.id]=n});
+ const op=obj(o.opt),r={cards,folders,log,ps,scn,opt:{full:!!op.full,vary:op.vary!==false,out:op.out!==false},spBest:num(o.spBest,1e9),stBest:num(o.stBest,1e9),lastBackup:num(o.lastBackup,8e15),fix:num(o.fix,99)};
+ const D=obj(o.daily);if(/^\d{4}-\d\d-\d\d$/.test(D.d)&&arr(D.ids).length)r.daily={d:D.d,ids:D.ids.map(i=>map[i]||''),pos:Math.min(D.ids.length,Math.round(num(D.pos,99)))};
+ return migrate(r)}
+/* Correct the starter cards and decks that shipped with wrong prompts or commands. */
+function migrate(o){if(o.fix>=1)return o;o.fix=1;const E='[edit]\\nuser@router#';
+ o.cards.forEach(c=>{if(c.v==='junos'&&!c.p&&['show | compare','commit confirmed 5','rollback 1'].includes(c.c))c.p=E});
+ o.folders.forEach(f=>{if(!f.dk&&DECKS.some(d=>d[0]===f.name))f.dk=f.name;if(!f.dk)return;
+  const at=c=>f.ids.findIndex(i=>o.cards.some(x=>x.id===i&&x.c===c));
+  const need=(c,d,t)=>{let x=o.cards.find(y=>y.v==='cisco'&&y.c===c);if(!x){x=mk('cisco',c,d,t);o.cards.push(x)}return x.id};
+  let k;
+  [['edit-config exclusive','configure exclusive','Open the candidate config exclusively'],['quit-config','exit all','Leave the candidate config']].forEach(([a,b,d])=>{if((k=at(a))<0||f.dk!=='SR OS MD-CLI: Interface change')return;const x=o.cards.find(y=>y.id===f.ids[k]),y=o.cards.find(z=>z.v==='nokia'&&z.c===b);if(y)f.ids[k]=y.id;else Object.assign(x,{c:b,d,box:0,due:0})});
+  if(f.dk==='ENCOR: QoS'&&(k=at('match dscp ef'))>=0&&at('exit')<0){f.ids.splice(k+1,0,need('exit','Return to global config mode','encor,qos'));f.pp.splice(k+1,0,'Router(config-cmap)#')}
+  if(f.dk==='ENCOR: OSPF'&&(k=at('passive-interface default'))>=0&&at('no passive-interface gigabitethernet0/0')<0){f.ids.splice(k+1,0,need('no passive-interface gigabitethernet0/0','Allow OSPF neighbors on the uplink again','encor,ospf'));f.pp.splice(k+1,0,'')}});
+ return o}
+let S;
+let saveWarned=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;alert('Could not save in this browser. Use Export JSON to keep your progress.')}}}
+
+/* tabs */
+$('#nav').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(sp)spEnd();
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b===e.target));
+ ['drill','quiz','decks','notes','stats','scen'].forEach(s=>$('#'+s).hidden=s!==v);
+ if(v==='drill')pick();if(v==='notes')renderNotes();if(v==='stats')renderStats();if(v==='quiz')qNext();if(v==='decks')renderDecks();if(v==='scen')snList()};
+
+/* sample output: o[0] is the right answer */
+const OUT={
+'cisco|show ip interface brief':{t:`Interface              IP-Address      OK? Method Status                Protocol
+GigabitEthernet0/0     10.1.12.1       YES NVRAM  up                    up
+GigabitEthernet0/1     10.1.13.1       YES NVRAM  administratively down down
+GigabitEthernet0/2     unassigned      YES unset  down                  down
+Loopback0              192.0.2.1       YES NVRAM  up                    up`,q:'Which interface was shut down in the config?',o:['GigabitEthernet0/1','GigabitEthernet0/2','GigabitEthernet0/0','Loopback0'],w:'"administratively down" means someone configured shutdown. Plain "down" means no signal.'},
+'cisco|show ip route':{t:`Gateway of last resort is 10.1.12.2 to network 0.0.0.0
+
+S*    0.0.0.0/0 [1/0] via 10.1.12.2
+      10.0.0.0/8 is variably subnetted, 3 subnets, 2 masks
+C        10.1.12.0/24 is directly connected, GigabitEthernet0/0
+L        10.1.12.1/32 is directly connected, GigabitEthernet0/0
+O        10.2.2.0/24 [110/20] via 10.1.13.3, 01:12:09, GigabitEthernet0/1`,q:'Where does traffic to 10.2.2.9 go?',o:['10.1.13.3, learned through OSPF','10.1.12.2, the default route','Directly out GigabitEthernet0/0','It is dropped'],w:'The most specific match wins: 10.2.2.0/24 beats 0.0.0.0/0.'},
+'cisco|show ip ospf neighbor':{t:`Neighbor ID     Pri   State           Dead Time   Address         Interface
+192.0.2.2         1   FULL/DR         00:00:35    10.1.12.2       GigabitEthernet0/0
+192.0.2.3         1   EXSTART/BDR     00:00:31    10.1.13.3       GigabitEthernet0/1`,q:'192.0.2.3 stays in EXSTART. What should you check first?',o:['MTU on both ends','Hello and dead timers','Area ID','Authentication key'],w:'Mismatched timers, area or authentication stop the neighbor from appearing at all. Stuck in EXSTART usually means an MTU mismatch.'},
+'cisco|show ip bgp summary':{t:`BGP router identifier 192.0.2.1, local AS number 65001
+
+Neighbor        V    AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+203.0.113.2     4 65002    8412    8390       57    0    0 5d19h          812
+203.0.113.6     4 65003       0       0        1    0    0 never    Active
+203.0.113.10    4 65004    7120    7133       57    0    0 4d22h            0`,q:'Which session is not established?',o:['203.0.113.6','203.0.113.10','203.0.113.2','All are established'],w:'"Active" means BGP is still trying to connect. A number, even 0, means the session is up.'},
+'cisco|show interfaces status':{t:`Port      Name       Status       Vlan       Duplex  Speed Type
+Gi1/0/1   PC-1       connected    10         a-full a-1000 10/100/1000BaseTX
+Gi1/0/2   PC-2       err-disabled 10           auto   auto 10/100/1000BaseTX
+Gi1/0/3              notconnect   1            auto   auto 10/100/1000BaseTX
+Gi1/0/24  UPLINK     connected    trunk      a-full a-1000 10/100/1000BaseTX`,q:'Which port was disabled by the switch itself?',o:['Gi1/0/2','Gi1/0/3','Gi1/0/1','Gi1/0/24'],w:'err-disabled means a protection feature, such as BPDU Guard or port security, shut the port.'},
+'cisco|show vlan brief':{t:`VLAN Name                             Status    Ports
+---- -------------------------------- --------- -------------------------------
+1    default                          active    Gi1/0/3, Gi1/0/4
+10   USERS                            active    Gi1/0/1, Gi1/0/2
+20   VOICE                            active
+99   MGMT                             act/lshut Gi1/0/5`,q:'Why might trunk port Gi1/0/24 be missing here?',o:['Trunk ports are not listed in this output','The port does not exist','Its VLAN is suspended','It is in VLAN 1'],w:'This output lists access ports only. Use show interfaces trunk for trunks.'},
+'cisco|show cdp neighbors detail':{t:`Device ID: DIST-1
+Entry address(es):
+  IP address: 10.1.99.1
+Platform: cisco C9500-24Y4C,  Capabilities: Router Switch IGMP
+Interface: GigabitEthernet1/0/24,  Port ID (outgoing port): TwentyFiveGigE1/0/7
+Holdtime : 141 sec`,q:'Which port on DIST-1 are you connected to?',o:['TwentyFiveGigE1/0/7','GigabitEthernet1/0/24','C9500-24Y4C','10.1.99.1'],w:'"Interface" is your local port. "Port ID (outgoing port)" is the neighbor\'s port.'},
+'cisco|show etherchannel summary':{t:`Flags:  D - down        P - bundled in port-channel
+        I - stand-alone s - suspended
+        R - Layer3      S - Layer2
+        U - in use
+
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+-----------------------------------------------
+1      Po1(SU)         LACP      Gi1/0/23(P) Gi1/0/24(s)`,q:'What is the state of Gi1/0/24?',o:['Suspended, not carrying traffic','Bundled and working','Stand-alone','Administratively down'],w:'(s) is suspended, often because its settings differ from the other members or the far end is not running LACP.'},
+'cisco|show spanning-tree':{t:`VLAN0010
+  Spanning tree enabled protocol rstp
+  Root ID    Priority    24586
+             Address     0011.2233.4400
+             Cost        4
+             Port        24 (GigabitEthernet1/0/24)
+
+  Bridge ID  Priority    32778  (priority 32768 sys-id-ext 10)
+             Address     00aa.bbcc.dd00
+
+Interface           Role Sts Cost      Prio.Nbr Type
+------------------- ---- --- --------- -------- --------------------------------
+Gi1/0/1             Desg FWD 4         128.1    P2p Edge
+Gi1/0/23            Altn BLK 4         128.23   P2p
+Gi1/0/24            Root FWD 4         128.24   P2p`,q:'Is this switch the root bridge?',o:['No, the root is reached through Gi1/0/24','Yes, its priority is 24586','Yes, it has a designated port','No, the root is reached through Gi1/0/23'],w:'The root would say "This bridge is the root" and have no root port.'},
+'cisco|show logging | include %LINK':{t:`*Mar  3 09:14:02.113: %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down
+*Mar  3 09:14:09.871: %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to up
+*Mar  3 09:15:40.020: %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down
+*Mar  3 09:15:47.334: %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to up`,q:'What is happening?',o:['The link on Gi0/1 is flapping','Someone used shutdown once','OSPF lost a neighbor','The router reloaded'],w:'Repeated down and up messages point to a cable, optic or far-end problem.'},
+'junos|show interfaces terse':{t:`Interface               Admin Link Proto    Local                 Remote
+ge-0/0/0                up    up
+ge-0/0/0.0              up    up   inet     10.1.12.1/30
+ge-0/0/1                up    down
+ge-0/0/1.0              up    down inet     10.1.13.1/30
+ge-0/0/2                down  up
+lo0.0                   up    up   inet     192.0.2.1           --> 0/0`,q:'Which interface is enabled but has no link?',o:['ge-0/0/1','ge-0/0/2','ge-0/0/0','lo0.0'],w:'Admin up with Link down means it is enabled but has no signal. ge-0/0/2 is disabled in the config.'},
+'junos|show bgp summary':{t:`Groups: 2 Peers: 2 Down peers: 1
+Peer               AS      InPkt     OutPkt    OutQ   Flaps Last Up/Dwn State|#Active/Received/Accepted/Damped...
+203.0.113.2     65002       9120       9087       0       1 2d 20:11:05 Establ
+  inet.0: 410/812/812/0
+203.0.113.6     65003          0          0       0       0     1:02:44 Connect`,q:'How many routes from 203.0.113.2 are active?',o:['410','812','9120','65002'],w:'The order is active/received/accepted/damped. 812 were received and 410 won best-path selection.'},
+'junos|show ospf neighbor':{t:`Address          Interface              State           ID               Pri  Dead
+10.1.12.2        ge-0/0/0.0             Full            192.0.2.2        128    36
+10.1.13.2        ge-0/0/1.0             Init            192.0.2.3        128    33`,q:'What does Init mean for 192.0.2.3?',o:['You hear its hellos, but it does not list you in them','The adjacency is healthy','The LSDB is being exchanged','The interface is down'],w:'Init is one-way: check for filters, or a problem in the direction from you to the neighbor.'},
+'junos|show | compare':{t:`[edit interfaces ge-0/0/0 unit 0 family inet]
++       address 10.1.12.1/31;
+-       address 10.1.12.1/30;`,q:'What will the commit do?',o:['Change the mask from /30 to /31','Change the mask from /31 to /30','Add a second address','Remove the interface'],w:'+ is added and - is removed compared with the active config.'},
+'junos|show system alarms':{t:`2 alarms currently active
+Alarm time               Class  Description
+2026-03-03 08:12:44 UTC  Major  PEM 1 Not Powered
+2026-03-01 10:02:10 UTC  Minor  Rescue configuration is not set`,q:'Which problem needs attention first?',o:['Power supply 1 has no power','No rescue configuration is set','The system clock','Both are minor'],w:'Major comes before Minor. PEM is the power entry module, so redundancy is lost.'},
+'nokia|show router interface':{t:`===============================================================================
+Interface Table (Router: Base)
+===============================================================================
+Interface-Name                   Adm       Opr(v4/v6)  Mode    Port/SapId
+   IP-Address                                                  PfxState
+-------------------------------------------------------------------------------
+system                           Up        Up/Down     Network system
+   192.0.2.1/32                                                n/a
+to-pe2                           Up        Down/Down   Network 1/1/c2/1
+   10.1.12.1/31                                                n/a
+to-pe3                           Up        Up/Down     Network 1/1/c3/1
+   10.1.13.1/31                                                n/a
+-------------------------------------------------------------------------------
+Interfaces : 3`,q:'Which interface has an IPv4 problem?',o:['to-pe2','to-pe3','system','None of them'],w:'Opr shows v4/v6. to-pe2 is down for IPv4. The others are only down for IPv6, which is not configured.'},
+'nokia|show router ospf neighbor':{t:`===============================================================================
+Rtr Base OSPFv2 Instance 0 Neighbors
+===============================================================================
+Interface-Name                   Rtr Id          State      Pri  RetxQ   TTL
+   Area-Id
+-------------------------------------------------------------------------------
+to-pe2                           192.0.2.2       Full       1    0       37
+   0.0.0.0
+to-pe3                           192.0.2.3       ExStart    1    1       33
+   0.0.0.0
+-------------------------------------------------------------------------------
+No. of Neighbors: 2`,q:'to-pe3 stays in ExStart. What is the likely cause?',o:['MTU mismatch','Wrong area','Wrong hello timer','Interface is down'],w:'Neighbors in the wrong area or with wrong timers never get this far.'},
+'xr|show ipv4 interface brief':{t:`Interface                      IP-Address      Status          Protocol Vrf-Name
+Loopback0                      192.0.2.1       Up              Up       default
+GigabitEthernet0/0/0/0         10.1.12.1       Up              Up       default
+GigabitEthernet0/0/0/1         unassigned      Shutdown        Down     default
+GigabitEthernet0/0/0/2         10.1.13.1       Down            Down     default`,q:'Which interface needs "no shutdown"?',o:['GigabitEthernet0/0/0/1','GigabitEthernet0/0/0/2','GigabitEthernet0/0/0/0','Loopback0'],w:'IOS XR says Shutdown when it is disabled in the config, and Down when there is no link.'},
+'nx|show port-channel summary':{t:`Flags:  D - Down        P - Up in port-channel (members)
+        I - Individual  s - Suspended
+        S - Switched    R - Routed
+        U - Up (port-channel)
+--------------------------------------------------------------------------------
+Group Port-       Type     Protocol  Member Ports
+      Channel
+--------------------------------------------------------------------------------
+10    Po10(SU)    Eth      LACP      Eth1/1(P)    Eth1/2(P)
+20    Po20(SD)    Eth      LACP      Eth1/3(I)    Eth1/4(D)`,q:'Which port-channel is carrying traffic?',o:['Po10','Po20','Both','Neither'],w:'SU is switched and up. SD is switched and down, with no bundled members.'},
+'nx|show vpc':{t:`vPC domain id                     : 10
+Peer status                       : peer adjacency formed ok
+vPC keep-alive status             : peer is not reachable through peer-keepalive
+Configuration consistency status  : success
+vPC role                          : primary
+Number of vPCs configured         : 4`,q:'What is wrong?',o:['The peer-keepalive path is down','The peer-link is down','The configs are inconsistent','Nothing'],w:'Traffic still flows, but losing the peer-link as well could now cause a split brain.'}};
+
+/* the same task on each platform */
+const EQ=[
+['Interface IPs and status',{cisco:'show ip interface brief',xr:'show ipv4 interface brief',nx:'show ip interface brief',junos:'show interfaces terse',nokia:'show router interface'}],
+['Routing table',{cisco:'show ip route',xr:'show route',nx:'show ip route',junos:'show route',nokia:'show router route-table'}],
+['BGP neighbor summary',{cisco:'show ip bgp summary',xr:'show bgp ipv4 unicast summary',nx:'show ip bgp summary',junos:'show bgp summary',nokia:'show router bgp summary'}],
+['OSPF neighbors',{cisco:'show ip ospf neighbor',xr:'show ospf neighbor',nx:'show ip ospf neighbors',junos:'show ospf neighbor',nokia:'show router ospf neighbor'}],
+['ARP table',{cisco:'show ip arp',xr:'show arp',nx:'show ip arp',junos:'show arp no-resolve',nokia:'show router arp'}],
+['Show the active config',{cisco:'show running-config',xr:'show running-config',nx:'show running-config',junos:'show configuration',nokia:'admin show configuration'}],
+['Make changes survive a reboot',{cisco:'copy running-config startup-config',xr:'commit',nx:'copy running-config startup-config',junos:'commit',nokia:'admin save'}],
+['Software version and uptime',{cisco:'show version',xr:'show version',nx:'show version',junos:'show version',nokia:'show system information'}],
+['LLDP neighbors',{cisco:'show lldp neighbors',xr:'show lldp neighbors',nx:'show lldp neighbors',junos:'show lldp neighbors',nokia:'show system lldp neighbor'}],
+['System log',{cisco:'show logging',xr:'show logging',nx:'show logging',junos:'show log messages',nokia:'show log log-id 99'}],
+['Hardware inventory',{cisco:'show inventory',xr:'show inventory',nx:'show inventory',junos:'show chassis hardware',nokia:'show chassis'}],
+['LDP sessions',{cisco:'show mpls ldp neighbor',xr:'show mpls ldp neighbor',nx:'show mpls ldp neighbor',junos:'show ldp session',nokia:'show router ldp session'}],
+['Review uncommitted changes',{xr:'show configuration',junos:'show | compare',nokia:'compare'}]];
+
+/* scenarios: k is the command that shows the cause, o[0] is the right cause */
+const SCN=[
+{id:'ospf-mtu',t:'OSPF will not come up',v:'cisco',p:'R1#',s:'R1 and R2 are directly connected on GigabitEthernet0/1. After R2 was replaced, R1 has no OSPF routes from it. Ping between them works.',k:'show ip interface gigabitethernet0/1',c:{
+'show ip ospf neighbor':`Neighbor ID     Pri   State           Dead Time   Address         Interface
+192.0.2.2         1   EXSTART/DR      00:00:38    10.1.12.2       GigabitEthernet0/1`,
+'show ip interface brief':`Interface              IP-Address      OK? Method Status                Protocol
+GigabitEthernet0/1     10.1.12.1       YES NVRAM  up                    up
+Loopback0              192.0.2.1       YES NVRAM  up                    up`,
+'show ip interface gigabitethernet0/1':`GigabitEthernet0/1 is up, line protocol is up
+  Internet address is 10.1.12.1/30
+  MTU is 1400 bytes`,
+'show ip ospf interface gigabitethernet0/1':`GigabitEthernet0/1 is up, line protocol is up
+  Internet Address 10.1.12.1/30, Area 0, Attached via Network Statement
+  Process ID 1, Router ID 192.0.2.1, Network Type BROADCAST, Cost: 1
+  Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
+  Neighbor Count is 1, Adjacent neighbor count is 0`,
+'show ip route ospf':'(no OSPF routes)',
+'show logging':'%OSPF-5-ADJCHG: Process 1, Nbr 192.0.2.2 on GigabitEthernet0/1 from EXSTART to DOWN, Neighbor Down: Too many retransmissions',
+'show cdp neighbors detail':`Device ID: R2
+  IP address: 10.1.12.2
+Interface: GigabitEthernet0/1,  Port ID (outgoing port): GigabitEthernet0/1`},
+o:['IP MTU mismatch between R1 and R2','Mismatched hello timers','Different OSPF areas','The interface is passive'],w:'The neighbor is stuck in EXSTART and R1 uses an IP MTU of 1400, while the replaced R2 uses the default 1500. Fix: set the same "ip mtu" on both ends.'},
+{id:'trunk-vlan',t:'One VLAN is cut off',v:'cisco',p:'ACC-1#',s:'Users in VLAN 30 on ACC-1 cannot reach their gateway on the distribution switch. VLAN 10 and VLAN 20 users on the same switch are fine.',k:'show interfaces trunk',c:{
+'show interfaces trunk':`Port        Mode             Encapsulation  Status        Native vlan
+Gi1/0/24    on               802.1q         trunking      99
+
+Port        Vlans allowed on trunk
+Gi1/0/24    10,20,99
+
+Port        Vlans allowed and active in management domain
+Gi1/0/24    10,20,99`,
+'show vlan brief':`VLAN Name                             Status    Ports
+10   USERS                            active    Gi1/0/1, Gi1/0/2
+20   VOICE                            active    Gi1/0/3
+30   PRINTERS                         active    Gi1/0/10, Gi1/0/11
+99   MGMT                             active`,
+'show interfaces status':`Port      Name       Status       Vlan       Duplex  Speed Type
+Gi1/0/10  PRN-1      connected    30         a-full a-1000 10/100/1000BaseTX
+Gi1/0/24  UPLINK     connected    trunk      a-full a-1000 10/100/1000BaseTX`,
+'show mac address-table':`Vlan    Mac Address       Type        Ports
+  10    0011.2233.0001    DYNAMIC     Gi1/0/1
+  10    00aa.bbcc.0001    DYNAMIC     Gi1/0/24
+  30    0011.2233.0030    DYNAMIC     Gi1/0/10`,
+'show spanning-tree vlan 30':`VLAN0030
+  This bridge is the root
+Gi1/0/10            Desg FWD 4         128.10   P2p Edge`,
+'show cdp neighbors detail':`Device ID: DIST-1
+Interface: GigabitEthernet1/0/24,  Port ID (outgoing port): GigabitEthernet1/0/1`},
+o:['VLAN 30 is not allowed on the uplink trunk','VLAN 30 does not exist on ACC-1','The printer ports are down','Native VLAN mismatch'],w:'The allowed list on Gi1/0/24 is 10,20,99. Fix: "switchport trunk allowed vlan add 30" on the uplink. Do not leave out "add", or you replace the whole list.'},
+{id:'bpdu',t:'A desk port died',v:'cisco',p:'ACC-2#',s:'A user on GigabitEthernet1/0/5 says the network stopped working right after they plugged in a small box to get more ports.',k:'show interfaces status err-disabled',c:{
+'show interfaces status':`Port      Name       Status       Vlan       Duplex  Speed Type
+Gi1/0/4   DESK-4     connected    10         a-full a-1000 10/100/1000BaseTX
+Gi1/0/5   DESK-5     err-disabled 10           auto   auto 10/100/1000BaseTX`,
+'show interfaces status err-disabled':`Port      Name       Status       Reason               Err-disabled Vlans
+Gi1/0/5   DESK-5     err-disabled bpduguard`,
+'show logging':`%SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port Gi1/0/5 with BPDU Guard enabled. Disabling port.
+%PM-4-ERR_DISABLE: bpduguard error detected on Gi1/0/5, putting Gi1/0/5 in err-disable state`,
+'show interfaces gigabitethernet1/0/5':'GigabitEthernet1/0/5 is down, line protocol is down (err-disabled)',
+'show running-config interface gigabitethernet1/0/5':`interface GigabitEthernet1/0/5
+ switchport access vlan 10
+ switchport mode access
+ spanning-tree portfast
+ spanning-tree bpduguard enable`,
+'show port-security':'Port security is not enabled on any port.'},
+o:['BPDU Guard shut the port because a switch was connected','Port security blocked a new MAC address','The cable is broken','The port is in the wrong VLAN'],w:'The user connected a switch that sends BPDUs. Fix: remove it, then use "shutdown" and "no shutdown" on the port. Keep BPDU Guard on.'},
+{id:'junos-as',t:'New BGP peer never connects',v:'junos',p:'user@edge1>',s:'You configured a new provider at 203.0.113.6. They say their AS is 65030. The session never establishes, but ping to the peer works.',k:'show configuration protocols bgp',c:{
+'show bgp summary':`Groups: 1 Peers: 1 Down peers: 1
+Peer               AS      InPkt     OutPkt    OutQ   Flaps Last Up/Dwn State
+203.0.113.6     65003         14         15       0       0       12:40 Active`,
+'show bgp neighbor 203.0.113.6':`Peer: 203.0.113.6 AS 65003     Local: 203.0.113.5 AS 65001
+  Type: External    State: Active         Flags: <>
+  Last State: Idle          Last Event: Start
+  Last Error: Open Message Error`,
+'show configuration protocols bgp':`group PROVIDERS {
+    type external;
+    neighbor 203.0.113.6 {
+        peer-as 65003;
+    }
+}`,
+'show interfaces terse':`Interface               Admin Link Proto    Local                 Remote
+ge-0/0/3.0              up    up   inet     203.0.113.5/30`,
+'show route 203.0.113.6':`203.0.113.4/30     *[Direct/0] 1d 02:10:33
+                    >  via ge-0/0/3.0`,
+'show log messages':'rpd[2101]: bgp_process_open: NOTIFICATION sent to 203.0.113.6 (External AS 65003): code 2 (Open Message Error) subcode 2 (bad peer AS number)'},
+o:['The peer AS is mistyped as 65003','TCP port 179 is filtered','There is no route to the peer','The interface is down'],w:'The provider uses 65030, but the config says 65003. Fix: "set protocols bgp group PROVIDERS neighbor 203.0.113.6 peer-as 65030", then commit.'},
+{id:'xr-commit',t:'The change did nothing',v:'xr',p:'RP/0/RP0/CPU0:pe1(config)#',s:'A colleague added an address and "no shutdown" to GigabitEthernet0/0/0/1 and left this config session open. The interface is still down.',k:'show configuration',c:{
+'show configuration':`Building configuration...
+!! IOS XR Configuration
+interface GigabitEthernet0/0/0/1
+ ipv4 address 10.1.13.1 255.255.255.252
+ no shutdown
+!
+end`,
+'show running-config interface gigabitethernet0/0/0/1':`interface GigabitEthernet0/0/0/1
+ shutdown
+!`,
+'do show ipv4 interface brief':`Interface                      IP-Address      Status          Protocol Vrf-Name
+GigabitEthernet0/0/0/0         10.1.12.1       Up              Up       default
+GigabitEthernet0/0/0/1         unassigned      Shutdown        Down     default`,
+'do show platform':`Node              Type                       State             Config state
+0/RP0/CPU0        RP (Active)                IOS XR RUN        NSHUT
+0/0/CPU0          LC                         IOS XR RUN        NSHUT`,
+'show configuration failed':'(no failed configuration)'},
+o:['The change was never committed','The line card is down','The commit failed with an error','The optic is faulty'],w:'"show configuration" in config mode lists what is waiting. The running config still has shutdown. Fix: "commit".'},
+{id:'sros-port',t:'PE2 disappeared',v:'nokia',p:'[/]\nA:admin@pe1#',s:'pe1 lost its OSPF neighbor pe2 after a maintenance window. The field engineer says the fiber is connected and light levels are good.',k:'show port 1/1/c2/1',c:{
+'show router ospf neighbor':`Interface-Name                   Rtr Id          State      Pri  RetxQ   TTL
+to-pe3                           192.0.2.3       Full       1    0       34
+No. of Neighbors: 1`,
+'show router interface':`Interface-Name                   Adm       Opr(v4/v6)  Mode    Port/SapId
+to-pe2                           Up        Down/Down   Network 1/1/c2/1
+   10.1.12.1/31
+to-pe3                           Up        Up/Down     Network 1/1/c3/1
+   10.1.13.1/31`,
+'show port':`Port          Admin Link Port    Cfg  Oper LAG/ Port Port Port
+Id            State      State   MTU  MTU  Bndl Mode Encp Type
+1/1/c2/1      Down  No   Down    9212 9212    - netw null cgige
+1/1/c3/1      Up    Yes  Up      9212 9212    - netw null cgige`,
+'show port 1/1/c2/1':`Interface          : 1/1/c2/1
+Admin State        : down
+Oper State         : down
+Physical Link      : No`,
+'show card state':`Slot/  Provisioned Type                  Admin Operational
+1      iom-1                             up    up
+1/1    me12-100gb-qsfp28                 up    up`,
+'show log log-id 99':'WARNING: SYSTEM #2009 Base CHASSIS "Status of port 1/1/c2/1 changed administrative state: outOfService, operational state: outOfService"'},
+o:['The port was left administratively down','The fiber is broken','OSPF is not enabled on to-pe2','The card is down'],w:'Admin State is down, so nobody re-enabled the port after maintenance. Fix: "configure port 1/1/c2/1 admin-state enable", then commit.'}];
+
+/* effects: mistakes, correct answers and streaks */
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+let streak=0;
+const HOT=['var(--ac)','#e0a100','#f07b1a','#e5402e'];
+function fxBad(el,big){
+ const f=c=>({boxShadow:'0 0 0 '+(big?3:2)+'px '+c});
+ el.animate([f('#c93c3c'),f('transparent')],{duration:big?600:250});
+ if(calm.matches)return;const d=big?9:3;
+ el.animate([0,-d,d,-d*.7,d*.7,-d*.3,0].map(x=>({transform:`translateX(${x}px)`})),{duration:big?420:160,easing:'ease-out'})}
+function fxGood(el){
+ el.animate([{boxShadow:'0 0 0 0 rgba(79,211,154,.9)'},{boxShadow:'0 0 0 14px rgba(79,211,154,0)'}],{duration:600,easing:'ease-out'});
+ if(!calm.matches)el.animate([{transform:'scale(1)'},{transform:'scale(1.015)'},{transform:'scale(1)'}],{duration:260})}
+function confetti(n){if(calm.matches)return;
+ const box=document.createElement('div');box.className='fx';box.setAttribute('aria-hidden','true');document.body.append(box);
+ const cs=['#2ec4b6','#f0a93b','#5aa9ff','#ff6b6b','#a98bff','#4fd39a'];
+ for(let i=0;i<n;i++){const p=document.createElement('i'),a=Math.random()*Math.PI*2,r=120+Math.random()*260;
+  p.style.background=cs[i%cs.length];box.append(p);
+  p.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r*.7-80}px) rotate(${Math.random()*500}deg)`,opacity:1,offset:.5},{transform:`translate(${Math.cos(a)*r*1.2}px,${Math.sin(a)*r*.7+260}px) rotate(${Math.random()*1000}deg)`,opacity:0}],{duration:1100+Math.random()*500,easing:'cubic-bezier(.15,.7,.5,1)',fill:'forwards'})}
+ setTimeout(()=>box.remove(),1700)}
+function banner(t){const b=$('#ban');b.textContent=t;b.getAnimations().forEach(a=>a.cancel());
+ b.animate(calm.matches?[{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.8},{opacity:0}]
+  :[{opacity:0,transform:'translate(-50%,20px) scale(.6)'},{opacity:1,transform:'translate(-50%,0) scale(1.1)',offset:.15},{opacity:1,transform:'translate(-50%,0) scale(1)',offset:.75},{opacity:0,transform:'translate(-50%,-30px) scale(1)'}],{duration:1400,easing:'ease-out'})}
+function streakUp(){streak++;const s=$('#stk'),hot=streak>=10?3:streak>=5?2:streak>=3?1:0;
+ s.textContent=streak+' in a row';s.style.color=HOT[hot];s.style.visibility='visible';
+ if(!calm.matches)s.animate([{transform:'scale(1)'},{transform:`scale(${1.25+hot*.12}) rotate(${hot*-2}deg)`},{transform:'scale(1)'}],{duration:350,easing:'ease-out'});
+ if(streak>(S.stBest||0)){S.stBest=streak;save()}
+ if(streak===3||streak%5===0){banner(streak+' in a row!');confetti(Math.min(90,20+streak*4))}}
+function streakBreak(){const s=$('#stk'),had=streak;streak=0;if(!had)return;
+ s.textContent=had>=3?'Streak of '+had+' lost':'Streak lost';s.style.color='var(--bad)';
+ const hide=()=>{if(!streak)s.style.visibility='hidden'};
+ if(calm.matches){setTimeout(hide,1200);return}
+ s.animate([{transform:'none',opacity:1},{transform:'rotate(-5deg)',opacity:1,offset:.15},{transform:'rotate(5deg)',opacity:1,offset:.3},{transform:'none',opacity:1,offset:.6},{transform:'translateY(26px) rotate(14deg)',opacity:0}],{duration:1100,easing:'ease-in'}).onfinish=hide}
+
+/* command matching: short forms, ? and Tab */
+const IFT=['gigabitethernet','tengigabitethernet','twentyfivegige','fortygigabitethernet','hundredgige','fastethernet','ethernet','loopback','port-channel','bundle-ether','tunnel'];
+const isC=v=>v!=='junos'&&v!=='nokia';
+/* Extra keywords, so short forms are ambiguous where a real device would say so. Not a full command tree. */
+const XK={
+'cisco|exec|':'clear clock configure connect copy debug delete dir disable disconnect enable exit logout more ping reload send setup show ssh telnet terminal traceroute undebug write',
+'cisco|exec|show':'access-lists arp bgp cdp class-map clock controllers environment etherchannel flash history interfaces inventory ip ipv6 lldp logging mac memory ntp platform policy-map processes route-map running-config spanning-tree startup-config users version vlan vrf vtp',
+'cisco|exec|show ip':'access-lists arp bgp cef dhcp eigrp igmp interface mroute nat nbar ospf pim prefix-list protocols route sla ssh traffic vrf',
+'cisco|exec|show ip ospf':'border-routers database interface neighbor statistics virtual-links',
+'cisco|exec|show ip route':'bgp connected eigrp isis ospf static summary vrf',
+'cisco|exec|show interfaces':'accounting counters description status summary switchport trunk',
+'cisco|exec|show running-config |':'append begin count exclude format include redirect section tee',
+'cisco|exec|show logging |':'append begin count exclude include redirect section tee',
+'cisco|exec|copy':'flash: ftp: running-config scp: startup-config tftp:',
+'cisco|exec|configure':'memory network replace revert terminal',
+'cisco|config|':'aaa access-list banner class-map clock enable exit hostname interface ip ipv6 key line logging no ntp policy-map route-map router service snmp-server spanning-tree username vlan vrf',
+'cisco|config|router':'bgp eigrp isis ospf ospfv3 rip',
+'cisco|config-if|':'bandwidth channel-group description duplex encapsulation exit ip ipv6 mtu no service-policy shutdown spanning-tree speed standby switchport',
+'cisco|config-router|':'address-family area auto-cost default-information distance exit log-adjacency-changes maximum-paths neighbor network no passive-interface redistribute router-id summary-address timers',
+'xr|exec|':'admin clear configure copy debug exit ping reload rollback run show terminal traceroute',
+'xr|exec|show':'access-lists arp bgp bundle cdp configuration interfaces inventory ipv4 ipv6 isis lldp logging memory mpls ospf platform processes redundancy route running-config version vrf',
+'nx|exec|':'clear configure copy debug exit install ping reload show ssh terminal traceroute',
+'nx|exec|show':'access-lists cdp clock environment feature hsrp interface inventory ip ipv6 lldp logging mac module port-channel processes running-config spanning-tree startup-config version vlan vpc vrf',
+'nx|exec|show ip':'arp bgp eigrp igmp interface ospf pim prefix-list route traffic',
+'junos|exec|':'clear configure edit exit file help monitor mtrace ping quit request restart set show ssh start telnet test traceroute',
+'junos|exec|show':'arp bfd bgp chassis cli configuration firewall interfaces isis ldp lldp log mpls ospf policy route rsvp security services system version vlans vrrp',
+'junos|exec|show system':'alarms commit connections processes rollback services statistics storage uptime users',
+'junos|exec|show bgp':'group neighbor summary',
+'junos|edit|':'activate annotate commit copy deactivate delete edit exit help insert load quit rename replace rollback run save set show status top up wildcard',
+'junos|edit|commit':'and-quit at check comment confirmed synchronize',
+'nokia|exec|':'admin bof clear configure edit-config environment exec exit file history info logout monitor ping password reset show ssh telnet tools traceroute',
+'nokia|exec|show':'aaa bfd bof card chassis cron filter lag log mda port qos redundancy router service sfm system uptime version vrrp',
+'nokia|exec|show router':'aggregate arp bfd bgp fib interface isis ldp mpls ospf pim policy route-table rsvp static-arp static-route tunnel-table'};
+const KWD=/^(ipv[46]|rapid-pvst|ospf3?|ospfv3|level[12]|l2vpn|802\.1[a-z]+)$/i;
+const isVal=t=>/[\dA-Z"%*<]/.test(t)&&!KWD.test(t);
+const isIf=t=>{const m=t.match(/^([a-z-]+)(\d[\d\/.:]*)$/i);return m&&IFT.some(x=>x.startsWith(m[1].toLowerCase()))?m:null};
+function tok(s,v){const a=String(s).replace(/\|/g,' | ').match(/"[^"]*"|\S+/g)||[];if(!isC(v))return a;const o=[];
+ for(let i=0;i<a.length;i++){const n=a[i+1]||'',l=a[i].toLowerCase();
+  if(/^[a-z-]+$/.test(l)&&((/^\d+(\/\d+)+(\.\d+)?$/.test(n)&&IFT.some(x=>x.startsWith(l)))||(/^\d+$/.test(n)&&l.length>1&&['loopback','port-channel','tunnel','bundle-ether'].some(x=>x.startsWith(l))))){o.push(a[i]+n);i++}
+  else o.push(a[i])}
+ return o}
+const label=t=>!isVal(t)?t:/^\d+(\.\d+){3}\/\d+$/.test(t)?'A.B.C.D/LEN':/^\d+(\.\d+){3}$/.test(t)?'A.B.C.D':/^\d+$/.test(t)?'<number>':/^([a-z]+-)?[a-z]*\d+(\/\d+)+/i.test(t)?'INTERFACE':'WORD';
+const LAB=new Set(['A.B.C.D/LEN','A.B.C.D','<number>','INTERFACE','WORD','<cr>']);
+function ctxOf(p,v){const s=p.replace(/\\n/g,'\n');
+ if(isC(v)){const m=s.match(/\((config[^)]*)\)/);return m?m[1]:'exec'}
+ if(v==='junos')return s.includes('[edit')?'edit':'exec';
+ const m=s.match(/\((?:ex|gl|pr|ro)\)\[([^\]]*)\]/);return m?m[1]:'exec'}
+function tree(v,ctx){const root=Object.create(null);
+ const add=a=>{let n=root;a.forEach(t=>{const k=label(t);n=n[k]||(n[k]=Object.create(null))});n['<cr>']=1};
+ S.cards.forEach(c=>{if(c.v===v&&ctxOf(c.p||basePs(v),v)===ctx)add(tok(c.c,v))});
+ DECKS.forEach(d=>{if((d[3]||'cisco')!==v)return;let p='';d[2].split('\n').forEach(l=>{const x=l.split('~');p=x[2]||p;if(ctxOf(p,v)===ctx)add(tok(x[0],v))})});
+ Object.entries(XK).forEach(([k,w])=>{const [kv,kc,path]=k.split('|',3).concat('');if(kv!==v||kc!==ctx)return;
+  let n=root;const full=k.slice(kv.length+kc.length+2);(full?full.split(' '):[]).forEach(t=>n=n[t]||(n[t]=Object.create(null)));
+  w.split(' ').forEach(t=>{n[t]=n[t]||Object.create(null)})});
+ add(tok(cmd,v));return root}
+const FREE=new Set(['include','exclude','section','begin','match','except','description']);
+function word(t,e,v,prev){ /* 0 no match, 1 exact, 2 short form */
+ if(t===e)return 1;if(FREE.has(prev))return 0;
+ if(isC(v)){const a=isIf(t),b=isIf(e);if(a&&b&&a[2]===b[2]){const x=a[1].toLowerCase(),y=b[1].toLowerCase();
+   if(x===y)return 1;if(y.startsWith(x)&&IFT.filter(i=>i.startsWith(x)).length===1)return 2}}
+ if(isVal(e))return 0;const q=isC(v)?t.toLowerCase():t;
+ return q===e?1:e.length>2&&e.startsWith(q)?2:0}
+function matchCmd(typed,want,v,root){const a=tok(typed,v),b=tok(want,v);let n=root,short=false;
+ for(let i=0;i<Math.max(a.length,b.length);i++){
+  const r=a[i]&&b[i]?word(a[i],b[i],v,b[i-1]):0;if(!r)return{ok:false,good:i};
+  if(r===2){short=true;if(!isVal(b[i])){const c=Object.keys(n||{}).filter(k=>!LAB.has(k)&&k.startsWith(a[i].toLowerCase()));if(c.length>1)return{ok:false,amb:a[i],c,good:i}}}
+  n=n&&n[label(b[i])]}
+ return{ok:true,short}}
+function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]}
+/* A slip of one or two letters. A different number is a wrong answer, not a typo. */
+const isTypo=(a,b)=>{const d=s=>(s.match(/\d+/g)||[]).join(',');return d(a)===d(b)&&lev(a.toLowerCase(),b.toLowerCase())<=(b.length>10?2:b.length>5?1:0)};
+function lookup(){const v=cur.v,raw=inp.value,E=tok(cmd,v),a=tok(raw,v);let part='';if(raw&&!/\s$/.test(raw))part=a.pop()||'';
+ let n=tree(v,ctxOf(curPs,v)),on=true;
+ for(let i=0;i<a.length;i++){let k;if(on&&E[i]&&word(a[i],E[i],v,E[i-1]))k=label(E[i]);
+  else{on=false;const ks=Object.keys(n);if(n[label(a[i])])k=label(a[i]);else{const c=ks.filter(x=>!LAB.has(x)&&x.startsWith(a[i].toLowerCase()));if(c.length>1)return{err:'% Ambiguous command: "'+a[i]+'"'};k=c[0]}}
+  if(!k||typeof n[k]!=='object')return{err:'% Unrecognized command at "'+a[i]+'"'};n=n[k]}
+ const L=Object.keys(n).filter(k=>part?(LAB.has(k)?k!=='<cr>'&&isVal(part):k.startsWith(part.toLowerCase())):true).sort();
+ return{L,part}}
+function showHelp(t){hint=true;$('#help').hidden=false;$('#help').textContent=t;modeTxt()}
+function help(){if(!cur||done||showCmd())return;const r=lookup();showHelp(r.err||(r.L.length?r.L.map(x=>'  '+x).join('\n'):'% No matching keywords'));inp.focus()}
+function complete(){if(!cur||done||showCmd())return;const r=lookup(),k=(r.L||[]).filter(x=>!LAB.has(x));
+ if(r.part&&k.length===1){inp.value=inp.value.slice(0,inp.value.length-r.part.length)+k[0]+' ';hint=true;$('#help').hidden=true;modeTxt();paint()}
+ else showHelp(r.err||(k.length?k.map(x=>'  '+x).join('\n'):'% Nothing to complete here'));inp.focus()}
+
+/* random values: same command, new addresses, ports and IDs */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function vary(s,m,only){
+ const get=(k,f)=>{if(m[k]===undefined&&!only){let x,n=0;do x=f();while(Object.values(m).includes(x)&&n++<30);m[k]=x}return m[k]};
+ s=s.replace(/\b(\d+)\.(\d+)\.(\d+)\.(\d+)(\/\d+)?(\s+\d+\.\d+\.\d+\.\d+)?/g,(z,a,b,c,d,l,k)=>{
+  if(['0','127','255'].includes(a)||+a>223||(l&&+l.slice(1)<24))return z;
+  if(k&&!/^\s+(0\.0\.0|255\.255\.255)\./.test(k))return z;
+  if(a===b&&b===c&&c===d){const r=get('r'+a,()=>{const n=rnd(2,99);return[n,n,n,n].join('.')});return r?r+(l||'')+(k||''):z}
+  const r=get('n'+[a,b,c].join('.'),()=>'10.'+rnd(1,250)+'.'+rnd(1,250));return r?r+'.'+d+(l||'')+(k||''):z});
+ s=s.replace(/\b((?:tengigabit|gigabit|fast)?ethernet|ge-|xe-|et-)((?:\d+\/)+)(\d+)\b/gi,(z,t,p,n)=>{const c=(p.match(/\//g)||[]).length,r=get('i'+t.toLowerCase()+p+n,()=>p+(c>2?rnd(0,3):t.endsWith('-')?rnd(0,9):rnd(1,24)));return r?t+r:z});
+ const num=(re,k,lo,hi)=>{s=s.replace(re,(z,w,n)=>{const r=get(k+n,()=>String(rnd(lo,hi)));return r?w+r:z})};
+ num(/\b(vlan(?:-id)? )(\d+)\b/gi,'v',2,900);num(/\b(ospf (?:process )?)(\d+)\b/gi,'o',2,99);
+ num(/\b((?:autonomous-system|remote-as|peer-as|router bgp) )(\d+)\b/gi,'a',64512,65534);num(/\b(service id )(\d+)\b/gi,'s',2,900);return s}
+
+/* drill */
+let cur=null,cmd='',cdesc='',t0=0,keys=0,errs=0,done=false,rev=false,pl=0,sd=0,sc=0,ws=0;
+let hint=false,bad=0,near=0,shown0=true,vmap={},mapFor='',advT=0,oqDone=true;
+let seqPos=0,seqLen=0,stepTxt='',curPs='',dailyOn=false,sp=null,spT=0;
+const inp=$('#inp'),tgt=$('#tgt');
+function tags(){folderOpts()}
+const say=(t,c)=>{$('#res').style.color=c||'var(--ink)';$('#res').textContent=t};
+const filt=()=>{const v=$('#fV').value,g=S.folders.find(x=>x.id===$('#fF').value);return S.cards.filter(c=>(!v||c.v===v)&&(!g||g.ids.includes(c.id)))};
+const showCmd=()=>sp||rev||done||$('#fM').value==='copy'||($('#fM').value==='auto'&&cur.box<2);
+function cleanD(){const D=S.daily;if(!D)return;const live=i=>S.cards.some(c=>c.id===i);
+ D.pos-=D.ids.slice(0,D.pos).filter(i=>!live(i)).length;D.ids=D.ids.filter(live);
+ if(!D.ids.length){delete S.daily;dailyOn=false}else if(dailyOn){seqPos=D.pos;if(D.pos>=D.ids.length){dailyOn=false;seqPos=0}}}
+function adv(){clearTimeout(advT);if(seqLen)seqPos++;
+ if(dailyOn&&S.daily){S.daily.pos=seqPos;save();dlLabel();if(seqPos>=S.daily.ids.length){dailyOn=false;seqPos=0;pick();say('Daily 10 complete. Come back tomorrow for a new set.','var(--ok)');banner('Daily 10 complete!');confetti(80);return}}
+ pick()}
+function modeTxt(){$('#mode').textContent=stepTxt+(showCmd()?'Copy it exactly':'Recall it, then press Enter'+(hint?'. Hint used, so the level will not go up':''))}
+function pick(){clearTimeout(advT);
+ const tg=S.folders.find(x=>x.id===$('#fF').value),fo=dailyOn?{id:'__d',name:'Daily 10',ids:S.daily.ids,pp:[]}:(tg&&$('#fOrd').checked?tg:null),now=Date.now();
+ $('#fV').disabled=!!fo;
+ const f=fo?fo.ids.map(i=>S.cards.find(c=>c.id===i)).filter(Boolean):filt();
+ $('#empty').hidden=!!f.length;$('#card').hidden=!f.length;
+ if(!f.length){cur=null;seqLen=0;return}
+ if(fo){if(seqPos>=f.length)seqPos=0;cur=f[seqPos]}
+ else{
+  let pool=f.filter(c=>c.due<=now);if(!pool.length)pool=f;
+  if(pool.length>1&&cur)pool=pool.filter(c=>c.id!==cur.id);
+  const w=pool.map(c=>1/(1+c.box));let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;
+  for(;i<pool.length-1;i++){r-=w[i];if(r<=0)break}
+  cur=pool[i]}
+ seqLen=fo?f.length:0;stepTxt=fo?(dailyOn?'Daily 10. ':'')+'Step '+(seqPos+1)+' of '+f.length+'. ':'';
+ curPs=(fo&&fo.pp[seqPos])||cur.p||(fo&&promptAt(fo,seqPos))||basePs(cur.v);
+ /* one set of values per pass, so a sequence stays consistent */
+ if(!fo||dailyOn||seqPos===0||mapFor!==fo.id)vmap={};mapFor=fo?fo.id:'';
+ cmd=S.opt.vary?vary(cur.c,vmap):cur.c;cdesc=S.opt.vary?vary(cur.d,vmap,true):cur.d;
+ t0=0;keys=0;errs=0;done=false;rev=false;pl=0;hint=false;bad=0;near=0;oqDone=true;shown0=!!showCmd();
+ inp.value='';inp.readOnly=false;say('');$('#next').hidden=true;$('#rev').hidden=false;$('#skip').hidden=false;
+ ['help','out','oq'].forEach(i=>$('#'+i).hidden=true);
+ ['chk','tab','hlp'].forEach(i=>$('#'+i).hidden=shown0);
+ $('#chip').className='chip '+cur.v;$('#chip').textContent=VN[cur.v];
+ $('#desc').textContent=(fo&&!dailyOn&&$('#fM').value==='blind')?'Task: '+fo.name:(cdesc||'(no description)');
+ const vs=shown0?[]:tok(cmd,cur.v).filter(isVal);$('#vals').hidden=!vs.length;$('#vals').textContent='Values to use: '+vs.join('  ');
+ modeTxt();paint();ses();inp.focus()}
+function paint(){
+ const T=cmd,v=inp.value;let h='';const sp1=ch=>ch===' '?' ':esc(ch);
+ if(showCmd()){const x=done&&!shown0&&!rev?T:v;
+  for(let i=0;i<T.length;i++){const cl=i<x.length?(x[i]===T[i]?'ok':'bad'):i===x.length?'cur':'';h+=`<span class="${cl}">${sp1(T[i])}</span>`}
+  if(x.length>T.length)h+=`<span class="bad">+${x.length-T.length}</span>`}
+ else{const p=inp.selectionStart===null?v.length:inp.selectionStart;
+  for(let i=0;i<=v.length;i++)if(i<v.length||p===i)h+=`<span class="${i===p?'cur':'ty'}">${i<v.length?sp1(v[i]):' '}</span>`}
+ tgt.innerHTML=`<span class="ps">${esc(curPs.replace(/\\n/g,'\n'))} </span>`+h}
+function ses(){const n=filt().filter(c=>c.due<=Date.now()).length;
+ $('#ses').textContent=`Done ${sd}. Clean ${sd?Math.round(sc/sd*100):0}%. Average ${sd?Math.round(ws/sd):0} WPM. Due now: ${n}.`}
+inp.addEventListener('input',e=>{
+ if(!cur||done)return;if(!t0)t0=performance.now();
+ if(!showCmd()){if(inp.value.includes('?')&&!cmd.includes('?')){inp.value=inp.value.replace(/\?/g,'');paint();help();return}
+  $('#help').hidden=true;say('');paint();return}
+ const v=inp.value,T=cmd;
+ if(v.length>pl&&e.inputType&&e.inputType.startsWith('insert')){keys++;const k=v.length-1;if(k>=T.length||v[k]!==T[k]){errs++;fxBad(tgt,false)}}
+ pl=v.length;paint();if(v===T)finish()});
+inp.addEventListener('paste',e=>e.preventDefault());
+document.addEventListener('selectionchange',()=>{if(cur&&!done&&document.activeElement===inp&&!showCmd())paint()});
+inp.addEventListener('keydown',e=>{
+ if(e.key==='Enter'){e.preventDefault();if(e.repeat)return;if(done)adv();else if(cur&&!showCmd())check()}
+ else if(e.key==='Escape')skip();
+ else if(e.key==='Tab'&&!e.shiftKey&&cur&&!showCmd()&&inp.value.trim()){e.preventDefault();complete()}
+ else if(done&&!oqDone&&/^[1-4]$/.test(e.key)){const b=$('#oq').querySelectorAll('.opt')[e.key-1];if(b)b.click()}});
+function check(){if(!cur||done||showCmd())return;const v=inp.value.trim();inp.focus();if(!v){say('Type the command first.');return}
+ const r=matchCmd(v,cmd,cur.v,tree(cur.v,ctxOf(curPs,cur.v)));
+ if(r.ok&&r.short&&S.opt.full){say('That short form is right. Now type the full command.');return}
+ if(r.ok){finish(r.short);return}
+ fxBad(tgt,true);
+ if(r.amb){near++;say('% Ambiguous command: "'+r.amb+'" could be '+r.c.slice(0,6).join(', ')+'. Type more letters.','var(--bad)');return}
+ if(isTypo(v.replace(/\s+/g,' '),cmd)){near++;say('Close. There is a typo: fix it and press Enter.','var(--bad)');return}
+ bad++;streakBreak();
+ say((r.good?'Not quite. The first '+(r.good===1?'word is':r.good+' words are')+' right.':'Not the right command.')+' Try again, or use Reveal.','var(--bad)')}
+/* good: up one level if due. hold: typo or hint. fail and reveal: down one or two. Copying stops at level 2. */
+function grade(g,copy){const now=Date.now(),due=cur.due<=now,b=cur.box;
+ if(!copy)cur.att++;
+ if(errs||near)cur.ty=(cur.ty||0)+1;
+ if(g==='fail'||g==='reveal'){if(copy)cur.att++;cur.miss++;cur.box=Math.max(0,b-(g==='fail'?1:2));cur.due=now+IV[cur.box]*60000}
+ else if(due&&g==='good'){if(!copy)cur.box=Math.min(5,b+1);else if(b<2)cur.box=b+1;if(!copy||b<2)cur.due=now+IV[cur.box]*60000}
+ else if(due&&!copy)cur.due=now+IV[Math.max(1,b)]*60000;
+ const m=Math.max(0,Math.round((cur.due-now)/60000)),lv=cur.box>b?'Up to level '+cur.box:cur.box<b?'Down to level '+cur.box:'Level stays at '+b;
+ return lv+(g==='good'&&!due?' (not due yet)':g==='good'&&copy&&b>=2?' (copying does not raise it)':'')+'. Next review: '+fmt(m)+'.'}
+function finish(short){
+ done=true;inp.readOnly=true;
+ const g=rev?'reveal':bad?'fail':(shown0?errs:near||hint)?'hold':'good',clean=g==='good';
+ const el=Math.max((performance.now()-t0)/60000,1/600),wpm=Math.round(inp.value.length/5/el);
+ cur.best=Math.max(cur.best,wpm);const lvl=grade(g,shown0);
+ const d=day();S.log[d]=(S.log[d]||0)+1;sd++;if(clean)sc++;ws+=wpm;save();
+ const acc=keys?Math.round(Math.max(0,(keys-errs)/keys*100)):100;
+ const head=clean?(shown0?'Clean run. ':'Correct. '):g==='reveal'?'Revealed. ':g==='fail'?'Got there in the end. ':shown0?errs+' typo'+(errs===1?'':'s')+'. ':'Correct, with '+(near?"a slip":"a hint")+'. ';
+ say(head+(short?'Short form accepted. ':'')+wpm+' WPM'+(shown0?', '+acc+'% accuracy':'')+'. '+lvl+(seqLen&&seqPos===seqLen-1?' Sequence complete. Next starts over.':''),clean?'var(--ok)':g==='hold'?'var(--ink)':'var(--bad)');
+ if(clean){fxGood(tgt);streakUp()}else if(g!=='hold')streakBreak();
+ $('#next').hidden=false;['rev','skip','chk','tab','hlp','help'].forEach(i=>$('#'+i).hidden=true);
+ $('#mode').textContent=stepTxt+'Level '+cur.box+' of 5';paint();ses();if(sp)spPts(clean);else showOut()}
+function showOut(){const o=S.opt.out&&OUT[cur.v+'|'+cur.c];if(!o)return;oqDone=false;
+ const V=s=>S.opt.vary?vary(s,vmap,true):s;
+ $('#out').hidden=false;$('#out').textContent=V(o.t);$('#oq').hidden=false;
+ $('#oq').innerHTML='<p>'+esc(V(o.q))+'</p>'+shuf(o.o.map((t,i)=>({t:V(t),i}))).map((x,k)=>`<button class="opt" data-k="${x.i}"><span class="mu sm">${k+1}</span> ${esc(x.t)}</button>`).join('')+'<div class="sm" id="oqR" role="status"></div>'}
+$('#oq').onclick=e=>{const b=e.target.closest('.opt');if(!b||oqDone)return;oqDone=true;const ok=b.dataset.k==='0';
+ $('#oq').querySelectorAll('.opt').forEach(x=>{if(x.dataset.k==='0')x.classList.add('ok');else if(x===b)x.classList.add('no')});
+ $('#oqR').textContent=(ok?'Correct. ':'Not quite. ')+OUT[cur.v+'|'+cur.c].w;if(ok){fxGood(b);streakUp()}else{fxBad(b,true);streakBreak()}inp.focus({preventScroll:true})};
+function skip(){if(cur&&!done&&!seqLen){cur.due=Math.max(cur.due,Date.now()+60000);save()}adv()}
+$('#rev').onclick=()=>{if(cur&&!rev&&!done){if(shown0){inp.focus();return}rev=true;streakBreak();inp.value='';pl=0;['chk','tab','hlp','help'].forEach(i=>$('#'+i).hidden=true);say('Type it once to continue.');modeTxt();paint()}inp.focus()};
+$('#skip').onclick=skip;$('#next').onclick=adv;tgt.onclick=()=>inp.focus();
+$('#chk').onclick=check;$('#tab').onclick=complete;$('#hlp').onclick=help;
+['fV','fM'].forEach(i=>$('#'+i).onchange=pick);$('#fOrd').onchange=()=>{seqPos=0;pick()};
+$('#fF').onchange=()=>{dailyOn=false;seqPos=0;pick()};
+[['oFull','full'],['oVary','vary'],['oOut','out']].forEach(([i,k])=>$('#'+i).onchange=e=>{S.opt[k]=e.target.checked;save();if(k==='vary'&&!done)pick()});
+
+/* notes */
+let editId=null;
+function renderNotes(){renderFolders();
+ const q=$('#q').value.toLowerCase(),v=$('#qV').value;
+ const L=S.cards.filter(c=>(!v||c.v===v)&&(!q||(c.c+' '+c.d+' '+c.t.join(' ')).toLowerCase().includes(q)));
+ $('#list').innerHTML=L.length?L.map(c=>`<div class="row"><span class="chip ${c.v}">${VN[c.v]}</span><div class="g"><div class="cmd">${esc(c.c)}</div><div class="sm mu">${esc(c.d)}${c.t.length?' ('+esc(c.t.join(', '))+')':''}</div></div>
+ <span class="sm mu">Level ${c.box}</span><button data-a="cp" data-i="${c.id}">Copy</button><button data-a="ed" data-i="${c.id}">Edit</button><button data-a="rm" data-i="${c.id}">Delete</button></div>`).join(''):'<span class="mu">No matches.</span>'}
+$('#list').onclick=e=>{const a=e.target.dataset.a,c=S.cards.find(x=>x.id===e.target.dataset.i);if(!a||!c)return;
+ if(a==='cp'){try{navigator.clipboard.writeText(c.c)}catch(x){}}
+ if(a==='rm'&&confirm('Delete this command and its progress?')){S.cards=S.cards.filter(x=>x!==c);S.folders.forEach(f=>dropCard(f,c.id));cleanD();dlLabel();if(editId===c.id){clearForm();selT=new Set()}save();tags();folderOpts();renderNotes()}
+ if(a==='ed'){editId=c.id;$('#nV').value=c.v;$('#nC').value=c.c;$('#nD').value=c.d;$('#nT').value='';selT=new Set(c.t);renderTagPick();$('#nP').value=c.p||'';$('#nP').setAttribute('list','pl-'+c.v);$('#nS').textContent='Save changes';$('#nX').hidden=false;$('#nC').focus()}};
+function clearForm(){editId=null;['nC','nD','nT','nP'].forEach(i=>$('#'+i).value='');$('#nS').textContent='Add command';$('#nX').hidden=true}
+$('#nX').onclick=()=>{clearForm();selT=new Set();renderTagPick()};
+$('#nS').onclick=()=>{
+ const v=$('#nV').value,c=$('#nC').value.trim();if(!c){$('#nM').textContent='Enter a command first.';return}
+ const dup=S.cards.find(x=>x.v===v&&x.c===c&&x.id!==editId);
+ if(dup&&editId){$('#nM').textContent='Another command with this text already exists for this platform.';return}
+ if(dup){const nm=[...new Set([...selT].concat($('#nT').value.split(',').map(x=>x.trim()).filter(Boolean)))];
+  if(!nm.length){$('#nM').textContent='That command already exists. Pick a tag to add it as another step.';return}
+  const st=$('#nP').value.trim(),dd=$('#nD').value.trim();if(!dup.d&&dd)dup.d=dd;
+  nm.forEach(t=>{const f=tagOf(t);f.ids.push(dup.id);f.pp.push(st)});
+  selT=new Set(nm.map(t=>tagOf(t).name));deriveTags();save();clearForm();
+  $('#nM').textContent='Added another step of this command to: '+nm.join(', ')+'.';folderOpts();renderNotes();return}
+ const n=mk(v,c,$('#nD').value.trim(),''),pp=$('#nP').value.trim();
+ let sv;if(editId){const o=S.cards.find(x=>x.id===editId);if(o.c!==c)Object.assign(o,{box:0,due:0});Object.assign(o,{v,c,d:n.d,t:n.t,p:pp});sv=o}else{n.p=pp;S.cards.unshift(n);sv=n}
+ setTags(sv,[...selT].concat($('#nT').value.split(',')));selT=editId?new Set():new Set(sv.t);
+ save();clearForm();$('#nM').textContent='Saved.';tags();folderOpts();renderNotes()};
+$('#q').oninput=$('#qV').onchange=renderNotes;
+$('#nV').onchange=()=>$('#nP').setAttribute('list','pl-'+$('#nV').value);
+
+/* sprint */
+function spStart(){if(sp||!filt().length)return;sp={end:Date.now()+6e4,score:0,n:0,combo:0,top:0};dailyOn=false;pick();$('#spb').hidden=false;spTick();spT=setInterval(spTick,200);inp.focus()}
+function spTick(){if(!sp)return;const t=Math.max(0,sp.end-Date.now());
+ $('#spb').textContent='Time '+Math.ceil(t/1000)+'s   Score '+sp.score+'   Combo '+sp.combo+'   x'+Math.min(5,1+Math.floor(sp.combo/3));
+ if(t<=0)spEnd()}
+function spPts(ok){if(ok){sp.combo++;sp.top=Math.max(sp.top,sp.combo);sp.score+=cmd.length*Math.min(5,1+Math.floor(sp.combo/3))}else{sp.combo=0;sp.score=Math.max(0,sp.score-5)}
+ sp.n++;spTick();advT=setTimeout(()=>{if(sp)adv()},300)}
+function spEnd(){if(!sp)return;clearInterval(spT);clearTimeout(advT);const r=sp;sp=null;done=true;inp.readOnly=true;
+ const nb=r.score>(S.spBest||0);if(nb)S.spBest=r.score;save();
+ $('#spb').textContent='Time is up. Score '+r.score+', '+r.n+' commands, best combo '+r.top+'.'+(nb?' New personal best!':' Personal best: '+S.spBest+'.');
+ $('#next').hidden=!cur;$('#rev').hidden=$('#skip').hidden=true;if(nb&&r.score){banner('New best!');confetti(70)}$('#res').textContent=''}
+$('#spS').onclick=spStart;
+
+/* daily 10 */
+function dailySet(){const d=day();
+ if(S.daily&&S.daily.d===d&&S.daily.ids.every(i=>S.cards.some(c=>c.id===i)))return S.daily;
+ const pool=S.cards.map(c=>({c,w:1+3*(c.att?c.miss/c.att:0)+(c.due<=Date.now()?1:0)+1/(1+c.box)})),ids=[];
+ while(ids.length<10&&pool.length){let r=Math.random()*pool.reduce((a,x)=>a+x.w,0),i=0;for(;i<pool.length-1;i++){r-=pool[i].w;if(r<=0)break}ids.push(pool[i].c.id);pool.splice(i,1)}
+ return S.daily={d,ids,pos:0}}
+function dlLabel(){const D=S.daily;$('#dl').textContent=D&&D.d===day()?(D.pos>=D.ids.length?'Daily 10: done':'Daily 10 ('+D.pos+'/'+D.ids.length+')'):'Daily 10'}
+$('#dl').onclick=()=>{if(sp||!S.cards.length)return;const D=dailySet();if(D.pos>=D.ids.length)D.pos=0;dailyOn=true;seqPos=D.pos;pick();dlLabel()};
+
+/* cert decks */
+const DECKS=[
+['ENCOR: OSPF','Check adjacencies and routes, then configure a basic OSPF process.',`show ip ospf neighbor~OSPF adjacencies and states~Router#
+show ip ospf interface brief~OSPF interfaces with area and cost
+show ip ospf database~Link-state database summary
+show ip route ospf~Routes learned through OSPF
+configure terminal~Enter global config mode
+router ospf 1~Start OSPF process 1~Router(config)#
+router-id 1.1.1.1~Set the router ID~Router(config-router)#
+network 10.0.0.0 0.0.0.255 area 0~Enable OSPF on matching interfaces
+passive-interface default~Make every interface passive
+no passive-interface gigabitethernet0/0~Allow OSPF neighbors on the uplink again`],
+['ENCOR: STP','Inspect spanning tree, then set Rapid PVST+, root and edge port protection.',`show spanning-tree~STP state per VLAN~Switch#
+show spanning-tree summary~Mode and port counts per VLAN
+show spanning-tree vlan 10~STP detail for one VLAN
+show spanning-tree root~Root bridge per VLAN
+configure terminal~Enter global config mode
+spanning-tree mode rapid-pvst~Use Rapid PVST+~Switch(config)#
+spanning-tree vlan 10 root primary~Make this switch root for VLAN 10
+interface gigabitethernet1/0/1~Select an access port
+spanning-tree portfast~Skip listening and learning on edge ports~Switch(config-if)#
+spanning-tree bpduguard enable~Err-disable the port when a BPDU arrives`],
+['ENCOR: EIGRP','Check neighbors and topology, then configure named-mode EIGRP.',`show ip eigrp neighbors~EIGRP neighbors and hold times~Router#
+show ip eigrp topology~Successors and feasible successors
+show ip eigrp interfaces~EIGRP-enabled interfaces
+show ip route eigrp~Routes learned through EIGRP
+configure terminal~Enter global config mode
+router eigrp CORE~Start a named EIGRP process~Router(config)#
+address-family ipv4 unicast autonomous-system 100~Set the AS and address family~Router(config-router)#
+network 10.0.0.0 0.0.0.255~Enable EIGRP on matching interfaces~Router(config-router-af)#
+af-interface default~Open the default interface settings
+passive-interface~Make interfaces passive by default~Router(config-router-af-interface)#`],
+['ENCOR: QoS','Check policy counters, then build a class and a priority queue.',`show policy-map interface gigabitethernet0/1~Per-class counters on an interface~Router#
+show class-map~Configured class maps
+show policy-map~Configured policy maps
+configure terminal~Enter global config mode
+class-map match-any VOICE~Define a traffic class~Router(config)#
+match dscp ef~Match DSCP EF packets~Router(config-cmap)#
+exit~Return to global config mode~Router(config-cmap)#
+policy-map WAN-OUT~Define a policy map~Router(config)#
+class VOICE~Select the class in the policy~Router(config-pmap)#
+priority percent 20~Low-latency queue with 20 percent of bandwidth~Router(config-pmap-c)#`],
+['IOS XR: Basics','Check state, then make, review and undo a commit-based change.',`show ipv4 interface brief~Interface IPs and status~RP/0/RP0/CPU0:router#
+show route~Routing table
+show bgp ipv4 unicast summary~BGP neighbors and prefix counts
+show ospf neighbor~OSPF adjacencies
+show platform~Line card and RP state
+configure~Enter config mode
+interface GigabitEthernet0/0/0/0~Select an interface~RP/0/RP0/CPU0:router(config)#
+ipv4 address 10.0.0.1 255.255.255.0~Set an IPv4 address~RP/0/RP0/CPU0:router(config-if)#
+no shutdown~Enable the interface
+commit~Apply the candidate config
+end~Return to exec mode
+show configuration commit changes last 1~What the last commit changed~RP/0/RP0/CPU0:router#
+rollback configuration last 1~Undo the last commit`,'xr','xr,basics'],
+['NX-OS: Basics','Check the switch, then enable a feature and configure a routed port.',`show ip interface brief~Interface IPs and status~switch#
+show ip route~Routing table
+show vlan brief~VLANs and member ports
+show port-channel summary~Port-channel members and flags
+show vpc~vPC peer and keepalive status
+show feature~Enabled features
+configure terminal~Enter config mode
+feature ospf~Enable the OSPF feature~switch(config)#
+interface ethernet1/1~Select an interface
+no switchport~Make the port routed~switch(config-if)#
+ip address 10.0.0.1/24~Set an IPv4 address with a prefix length
+end~Return to exec mode
+copy running-config startup-config~Save the config~switch#`,'nx','nxos,basics'],
+['Junos: Commit workflow','Check the box, then change, review and commit safely.',`show interfaces terse~Interface status and IPs~user@router>
+show route~Routing table
+configure~Enter configuration mode
+set interfaces ge-0/0/0 unit 0 family inet address 10.0.0.1/31~Set an IPv4 address~[edit]\\nuser@router#
+show | compare~Candidate vs active config diff
+commit confirmed 5~Commit with auto-rollback in 5 minutes
+commit~Make the commit permanent
+exit~Leave configuration mode`,'junos','junos,basics'],
+['SR OS MD-CLI: Interface change','Check state, then edit, compare and commit in the candidate config.',`show router interface~Router interfaces and status~[/]\\nA:admin@sr1#
+show port~Port state and speed
+configure exclusive~Open the candidate config exclusively
+router "Base"~Enter the base router context~(ex)[/configure]\\nA:admin@sr1#
+interface "to-pe2"~Enter an interface~(ex)[/configure router "Base"]\\nA:admin@sr1#
+ipv4 primary address 10.0.0.1 prefix-length 31~Set the interface IPv4 address~(ex)[/configure router "Base" interface "to-pe2"]\\nA:admin@sr1#
+compare~Diff the candidate against running~*(ex)[/configure router "Base" interface "to-pe2"]\\nA:admin@sr1#
+commit~Apply the candidate config
+exit all~Leave the candidate config~(ex)[/configure router "Base" interface "to-pe2"]\\nA:admin@sr1#`,'nokia','sros,mdcli']];
+const go=v=>document.querySelector('#nav [data-v="'+v+'"]').click();
+function installDeck(k){const d=DECKS[k],f={id:uid(),name:d[0],dk:d[0],ids:[],pp:[]},vd=d[3]||'cisco',tg=d[4]||'encor,'+d[0].split(': ')[1].toLowerCase();
+ d[2].split('\n').forEach(l=>{const p=l.split('~');let c=S.cards.find(x=>x.v===vd&&x.c===p[0]);
+  if(!c){c=mk(vd,p[0],p[1],tg);S.cards.push(c)}
+  f.ids.push(c.id);f.pp.push(p[2]||'')});
+ S.folders.push(f);syncTags();save();folderOpts();renderDecks()}
+function renderDecks(){
+ $('#dk').innerHTML=DECKS.map((d,k)=>{const f=S.folders.find(x=>x.dk===d[0]||(!x.dk&&x.name===d[0])),cs=f?f.ids.map(i=>S.cards.find(c=>c.id===i)).filter(Boolean):[],ln=cs.filter(c=>c.box>=3).length,n=f?cs.length:d[2].split('\n').length;
+  return `<div class="box"><b>${esc(d[0])}</b> <span class="sm mu">${n} commands</span><div class="sm mu">${esc(d[1])}</div>`+(f?`<div class="pb"><i style="width:${n?ln/n*100:0}%"></i></div><div class="sm mu">${ln} of ${n} at level 3 or higher</div><div class="bar" style="margin-top:8px"><button class="p" data-a="dp" data-i="${f.id}">Practice</button><button data-a="db" data-i="${f.id}">Blind</button><button data-a="dq" data-i="${f.id}">Quiz</button></div>`:`<div class="bar" style="margin-top:8px"><button class="p" data-a="di" data-i="${k}">Add to my notes</button></div>`)+`</div>`}).join('')+'<p class="sm mu">Each deck becomes a tag in Notes, so you can reorder it and add your own commands.</p>'}
+$('#dk').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,i=b.dataset.i;
+ if(a==='di')installDeck(+i);
+ else if(a==='dp'||a==='db'){$('#fF').value=i;$('#fOrd').checked=true;$('#fM').value=a==='db'?'blind':'auto';dailyOn=false;seqPos=0;go('drill')}
+ else if(a==='dq'){$('#qF').value=i;go('quiz')}};
+
+/* quiz */
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a};
+let qc=null,qDone=false,qDir='c',qn=0,qok=0,qst=0;
+function qGrade(c,ok){const now=Date.now();c.att++;
+ if(!ok){c.miss++;c.box=Math.max(0,c.box-1);c.due=now+600000}
+ else if(c.box<2&&c.due<=now){c.box++;c.due=now+IV[c.box]*60000}
+ save()}
+/* translate: same task, other platform */
+function trNext(){const V=Object.keys(VN),to=$('#qW').value||V[rnd(0,V.length-1)];
+ let P=EQ.filter(e=>e[1][to]&&V.some(v=>e[1][v]&&e[1][v]!==e[1][to]));if(qc)P=P.filter(e=>e[0]!==qc.k);
+ const e=P[rnd(0,P.length-1)],F=V.filter(v=>e[1][v]&&e[1][v]!==e[1][to]),fr=F[rnd(0,F.length-1)],a=e[1][to];
+ const o=shuf([a].concat(shuf([...new Set(EQ.map(x=>x[1][to]).filter(x=>x&&x!==a))]).slice(0,3)));
+ qc={id:'a',k:e[0],card:S.cards.find(c=>c.v===to&&c.c===a)};qDone=false;
+ $('#qE').hidden=true;$('#qB').hidden=false;$('#qChip').className='chip '+to;$('#qChip').textContent=VN[to];$('#qL').textContent=e[0];
+ $('#qQ').className='';$('#qQ').innerHTML=`${esc(VN[fr])}: <code>${esc(e[1][fr])}</code><br>What is it on ${esc(VN[to])}?`;
+ $('#qO').innerHTML=o.map((x,i)=>`<button class="opt m" data-i="${x===a?'a':'x'+i}"><span class="mu sm">${i+1}</span> ${esc(x)}</button>`).join('');
+ $('#qR').textContent='';$('#qN').hidden=true;qStat()}
+function qStat(){$('#qS').textContent='Answered '+qn+'. Correct '+(qn?Math.round(qok/qn*100):0)+'%. Streak '+qst+'.'}
+function qNext(){if($('#qD').value==='t'){trNext();return}
+ const fo=S.folders.find(x=>x.id===$('#qF').value),v=$('#qW').value,all=S.cards.filter(c=>c.d);
+ let P=(fo?[...new Set(fo.ids)].map(i=>S.cards.find(c=>c.id===i)).filter(Boolean):S.cards).filter(c=>c.d&&(!v||c.v===v));
+ const empty=P.length<1||all.length<2;$('#qE').hidden=!empty;$('#qB').hidden=empty;
+ if(empty){qc=null;return}
+ if(P.length>1&&qc)P=P.filter(c=>c.id!==qc.id);
+ qc=P[Math.floor(Math.random()*P.length)];qDone=false;
+ const m=$('#qD').value;qDir=m==='m'?(Math.random()<.5?'c':'d'):m;
+ const key=qDir==='c'?'c':'d';
+ const ds=shuf(all.filter(x=>x.id!==qc.id&&x.d!==qc.d&&x.c!==qc.c)),
+  opts=shuf([qc].concat(ds.filter(x=>x.v===qc.v).concat(ds.filter(x=>x.v!==qc.v)).slice(0,3)));
+ $('#qChip').className='chip '+qc.v;$('#qChip').textContent=VN[qc.v];
+ $('#qL').textContent=qDir==='c'?'Which command does this?':'What does this command do?';
+ $('#qQ').textContent=qDir==='c'?qc.d:qc.c;$('#qQ').className=qDir==='c'?'':'m';
+ $('#qO').innerHTML=opts.map((o,i)=>`<button class="opt${qDir==='c'?' m':''}" data-i="${o.id}"><span class="mu sm">${i+1}</span> ${esc(o[key])}</button>`).join('');
+ $('#qR').textContent='';$('#qN').hidden=true;qStat()}
+$('#qO').onclick=e=>{const b=e.target.closest('.opt');if(!b||qDone||!qc)return;qDone=true;
+ const ok=b.dataset.i===qc.id;qn++;if(ok){qok++;qst++;fxGood(b);streakUp()}else{qst=0;fxBad(b,true);streakBreak()}const gc='card' in qc?qc.card:qc;if(gc)qGrade(gc,ok);
+ [...$('#qO').children].forEach(x=>{if(x.dataset.i===qc.id)x.classList.add('ok');else if(x===b)x.classList.add('no')});
+ $('#qR').style.color=ok?'var(--ok)':'var(--bad)';
+ $('#qR').textContent=ok?'Correct.':'Not quite. The right answer is highlighted.';
+ $('#qN').hidden=false;qStat()};
+$('#qN').onclick=qNext;
+['qF','qW','qD'].forEach(i=>$('#'+i).onchange=qNext);
+document.addEventListener('keydown',e=>{if($('#quiz').hidden||e.target.tagName==='SELECT')return;
+ if(qDone&&e.key==='Enter')qNext();
+ else if(!qDone&&/^[1-4]$/.test(e.key)){const b=$('#qO').children[e.key-1];if(b)b.click()}});
+
+/* scenarios */
+let sn=null,snN=0,snKey=false,snSeen=null,snHint=false,snOver=false;
+function snList(){sn=null;$('#scL').hidden=false;$('#scR').hidden=true;
+ $('#scL').innerHTML='<p class="mu">Start from a symptom, run the commands you would use, then name the cause. Short forms work.</p>'+SCN.map((x,i)=>{const b=S.scn[x.id];return `<div class="box"><span class="chip ${x.v}">${VN[x.v]}</span> <b>${esc(x.t)}</b><p>${esc(x.s)}</p><button class="p" data-i="${i}">${b?'Try again':'Start'}</button> <span class="sm mu">${b?'Solved in '+b+' command'+(b===1?'':'s'):''}</span></div>`}).join('')}
+$('#scL').onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;sn=SCN[+i];snN=0;snKey=false;snHint=false;snOver=false;snSeen=new Set();
+ $('#scL').hidden=true;$('#scR').hidden=false;$('#scC').className='chip '+sn.v;$('#scC').textContent=VN[sn.v];$('#scT').textContent=sn.t;$('#scS').textContent=sn.s;
+ $('#scO').textContent='';$('#scP').textContent=sn.p;$('#scI').value='';$('#scI').disabled=false;$('#scH').hidden=false;$('#scW').textContent='';
+ $('#scQ').innerHTML='<p><b>What is the cause?</b></p>'+shuf(sn.o.map((t,k)=>({t,k}))).map(x=>`<button class="opt" data-k="${x.k}" disabled>${esc(x.t)}</button>`).join('');
+ $('#scM').textContent='Run at least one command before you answer.';$('#scI').focus()};
+function snRun(){const v=$('#scI').value.trim();if(!v||!sn||snOver)return;
+ /* exec commands also work with "do" in config mode, and the other way round */
+ const bare=s=>s.replace(/^do\s+/,''),M=Object.keys(sn.c).filter(k=>matchCmd(bare(v),bare(k),sn.v,null).ok),
+  k=M.find(x=>bare(x)===bare(v))||(M.length===1?M[0]:null);let o;
+ if(k){o=sn.c[k];if(!snSeen.has(k)){snSeen.add(k);snN++}if(k===sn.k)snKey=true;$('#scQ').querySelectorAll('.opt').forEach(b=>b.disabled=false);$('#scM').textContent='Commands used: '+snN+'.'}
+ else{o=M.length?'% Ambiguous command. It could be: '+M.join(', '):'% No output for that in this scenario. Try another command.';fxBad($('#scX'),true)}
+ $('#scO').textContent+=sn.p+' '+v+'\n'+o+'\n\n';$('#scI').value='';$('#scX').scrollTop=$('#scX').scrollHeight}
+$('#scF').onsubmit=e=>{e.preventDefault();snRun()};
+$('#scX').onclick=()=>{if(!String(getSelection()))$('#scI').focus()};
+$('#scH').onclick=()=>{if(!sn)return;snHint=true;$('#scM').textContent='Try: '+sn.k;$('#scI').focus()};
+$('#scB').onclick=snList;
+$('#scQ').onclick=e=>{const b=e.target.closest('.opt');if(!b||b.disabled||snOver)return;
+ if(b.dataset.k!=='0'){b.classList.add('no');b.disabled=true;fxBad(b,true);streakBreak();$('#scM').textContent='That does not fit the evidence. Look again.';return}
+ snOver=true;b.classList.add('ok');$('#scI').disabled=true;$('#scH').hidden=true;
+ S.scn[sn.id]=Math.min(S.scn[sn.id]||99,snN);save();
+ $('#scM').textContent='Solved with '+snN+' command'+(snN===1?'':'s')+(snHint?' and a hint':'')+'.'+(snKey?'':' The clearest evidence was in: '+sn.k);
+ $('#scW').textContent=sn.w;fxGood(b);streakUp();if(streak%5&&streak!==3){banner('Solved!');confetti(50)}};
+
+/* folders */
+const openF=new Set();
+function folderOpts(){
+ const fill=(id,first)=>{const el=$(id),v=el.value;el.innerHTML=`<option value="">${first}</option>`+S.folders.map(f=>`<option value="${f.id}">${esc(f.name)} (${f.ids.length})</option>`).join('');el.value=S.folders.some(f=>f.id===v)?v:''};
+ fill('#fF','All commands');fill('#qF','All commands');renderTagPick()}
+let selT=new Set();
+function renderTagPick(){const all=S.folders.map(f=>f.name).sort((a,b)=>a.localeCompare(b));
+ $('#nTg').innerHTML=all.length?all.map(t=>`<button type="button" class="chip tg${selT.has(t)?' on':''}" data-t="${esc(t)}" aria-pressed="${selT.has(t)}">${esc(t)}</button>`).join(''):'<span class="sm mu">No tags yet. Type new ones below.</span>'}
+$('#nTg').onclick=e=>{const t=e.target.dataset.t;if(t===undefined)return;if(selT.has(t))selT.delete(t);else selT.add(t);renderTagPick()};
+function tagOf(name){let f=S.folders.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!f){f={id:uid(),name,ids:[],pp:[]};S.folders.push(f)}return f}
+function dropCard(f,id){const keep=f.ids.map((i,x)=>i===id?-1:x).filter(x=>x>=0);f.pp=keep.map(x=>f.pp[x]||'');f.ids=keep.map(x=>f.ids[x])}
+function cleanF(){S.folders.forEach(f=>{if(!f.pp)f.pp=f.ids.map(i=>(f.ps&&f.ps[i])||'');delete f.ps;
+ const keep=f.ids.map((i,x)=>S.cards.some(c=>c.id===i)?x:-1).filter(x=>x>=0);f.pp=keep.map(x=>f.pp[x]||'');f.ids=keep.map(x=>f.ids[x])})}
+function deriveTags(){S.cards.forEach(c=>{c.t=S.folders.filter(f=>f.ids.includes(c.id)).map(f=>f.name)})}
+function syncTags(){S.cards.forEach(c=>{(c.t||[]).forEach(t=>{const f=tagOf(t);if(!f.ids.includes(c.id)){f.ids.push(c.id);f.pp.push('')}})});deriveTags()}
+function setTags(card,names){const want=[...new Set(names.map(x=>x.trim()).filter(Boolean))];
+ S.folders.forEach(f=>{if(f.ids.includes(card.id)&&!want.some(w=>w.toLowerCase()===f.name.toLowerCase())){dropCard(f,card.id)}});
+ want.forEach(w=>{const f=tagOf(w);if(!f.ids.includes(card.id)){f.ids.push(card.id);f.pp.push('')}});deriveTags()}
+function promptAt(f,k){for(let i=k;i>=0;i--)if(f.pp[i])return f.pp[i];return ''}
+function renderFolders(){
+ const all=S.cards.slice().sort((a,b)=>a.c.localeCompare(b.c));
+ $('#fl').innerHTML=S.folders.length?S.folders.map(f=>{const o=openF.has(f.id);
+  return `<div class="row" style="flex-wrap:wrap"><div class="g"><b>${esc(f.name)}</b> <span class="sm mu">${f.ids.length} steps</span></div>
+  <button data-a="fo" data-i="${f.id}">${o?'Hide':'Open'}</button><button data-a="fr" data-i="${f.id}">Rename</button><button data-a="fd" data-i="${f.id}">Delete</button>
+  ${o?`<div style="width:100%">`+(f.ids.length?f.ids.map((id,k)=>{const c=S.cards.find(x=>x.id===id);return c?`<div class="row"><span class="sm mu">${k+1}.</span><div class="g"><div class="cmd">${esc(c.c)}</div><input type="text" class="m sm pin" list="pl-${c.v}" data-f="${f.id}" data-k="${k}" value="${esc(f.pp[k]||'')}" placeholder="${esc(c.p||promptAt(f,k)||basePs(c.v))}" aria-label="CLI prompt for this step"></div><button data-a="fu" data-f="${f.id}" data-k="${k}">Up</button><button data-a="fv" data-f="${f.id}" data-k="${k}">Down</button><button data-a="fx" data-f="${f.id}" data-k="${k}">Remove</button></div>`:''}).join(''):'<p class="sm mu">Empty. Add steps below, or tag a command when saving it.</p>')+`<div class="bar" style="margin-top:8px"><select id="add-${f.id}" aria-label="Command to add">${all.map(c=>`<option value="${c.id}">${esc(VN[c.v]+': '+c.c)}</option>`).join('')}</select><button data-a="fa" data-i="${f.id}">Add step</button></div></div>`:''}</div>`}).join(''):'<p class="mu sm">No tags yet. Create one to group commands into a sequence.</p>'}
+$('#fl').onclick=e=>{const d=e.target.dataset,a=d.a,f=S.folders.find(x=>x.id===(d.f||d.i));if(!a||!f)return;const k=+d.k;
+ if(a==='fo'){if(openF.has(f.id))openF.delete(f.id);else openF.add(f.id)}
+ else if(a==='fr'){const n=prompt('Tag name',f.name);if(n&&n.trim()){const x=n.trim();if(S.folders.some(g=>g!==f&&g.name.toLowerCase()===x.toLowerCase())){$('#fM').textContent='A tag with that name already exists.';return}f.name=x;$('#fM').textContent=''}}
+ else if(a==='fd'){if(!confirm('Delete this tag? The commands stay in your notes.'))return;S.folders=S.folders.filter(x=>x!==f)}
+ else if(a==='fu'){if(k>0){[f.ids[k-1],f.ids[k]]=[f.ids[k],f.ids[k-1]];[f.pp[k-1],f.pp[k]]=[f.pp[k],f.pp[k-1]]}}
+ else if(a==='fv'){if(k>=0&&k<f.ids.length-1){[f.ids[k+1],f.ids[k]]=[f.ids[k],f.ids[k+1]];[f.pp[k+1],f.pp[k]]=[f.pp[k],f.pp[k+1]]}}
+ else if(a==='fx'){f.ids.splice(k,1);f.pp.splice(k,1)}
+ else if(a==='fa'){const s=$('#add-'+f.id);if(s&&s.value){f.ids.push(s.value);f.pp.push('')}}
+ deriveTags();save();folderOpts();renderFolders()};
+$('#fl').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('pin'))return;
+ const f=S.folders.find(x=>x.id===t.dataset.f);if(!f)return;f.pp[+t.dataset.k]=t.value.trim();save();renderFolders()});
+$('#fAdd').onclick=()=>{const n=$('#fN').value.trim();
+ if(!n){$('#fM').textContent='Enter a tag name.';return}
+ if(S.folders.some(f=>f.name.toLowerCase()===n.toLowerCase())){$('#fM').textContent='A tag with that name already exists.';return}
+ const f={id:uid(),name:n,ids:[],pp:[]};S.folders.push(f);openF.add(f.id);$('#fN').value='';$('#fM').textContent='';save();folderOpts();renderFolders()};
+
+/* stats and backup */
+function renderPrompts(){$('#pr').innerHTML=Object.keys(VN).map(v=>`<div class="row"><span class="chip ${v}">${esc(VN[v])}</span><div class="g"><input type="text" class="m sm pin" style="margin:0" data-v="${v}" list="pl-${v}" value="${esc((S.ps&&S.ps[v])||'')}" placeholder="${esc(PS[v])}" aria-label="Prompt for ${esc(VN[v])}"></div></div>`).join('')}
+$('#pr').addEventListener('change',e=>{const t=e.target,v=t.dataset.v;if(!v)return;S.ps=S.ps||{};const x=t.value.trim();if(x)S.ps[v]=x;else delete S.ps[v];save()});
+function renderStats(){renderPrompts();
+ const n=S.cards.length,lr=S.cards.filter(c=>c.box>=4).length,tot=Object.values(S.log).reduce((a,b)=>a+b,0);
+ let st=0;for(let d=new Date();S.log[day(d)];d.setDate(d.getDate()-1))st++;
+ $('#sum').innerHTML=`${n} commands (${Object.keys(VN).map(v=>VN[v]+' '+S.cards.filter(c=>c.v===v).length).join(', ')}).<br>${lr} at level 4 or higher. ${tot} drills in total. Current streak: ${st} day${st===1?'':'s'}. Sprint best: ${S.spBest||0}. Longest run of correct answers: ${S.stBest||0}. Scenarios solved: ${Object.keys(S.scn).length} of ${SCN.length}.`;
+ const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(S.log[day(d)]||0)}
+ const mx=Math.max(1,...days);$('#bars').innerHTML=days.map(x=>`<i style="height:${x/mx*100}%" title="${x} drills"></i>`).join('');
+ const wr=c=>c.miss/(c.att+3),wk=S.cards.filter(c=>c.miss>0).sort((a,b)=>wr(b)-wr(a)).slice(0,5);
+ $('#weak').innerHTML=wk.length?wk.map(c=>`<div class="row"><div class="g cmd">${esc(c.c)}</div><span class="sm mu">${c.miss} missed of ${c.att}</span></div>`).join(''):'<p class="mu">Nothing yet. Missed commands will show up here.</p>';
+ const age=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null,b=$('#bk');
+ b.hidden=!(tot>0&&(age===null||age>=7));b.textContent=age===null?'You have not exported a backup yet.':'Last backup was '+age+' days ago.'}
+$('#ex').onclick=()=>{
+ const blob=new Blob([JSON.stringify({app:'netcmd',version:2,exported:new Date().toISOString(),cards:S.cards,folders:S.folders,ps:S.ps||{},log:S.log,spBest:S.spBest,stBest:S.stBest,daily:S.daily,opt:S.opt,scn:S.scn,fix:S.fix},null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='netcmd-backup-'+day()+'.json';a.click();
+ S.lastBackup=Date.now();save();renderStats();$('#bm').textContent='Exported.'};
+let imMode='merge';
+$('#imM').onclick=()=>{imMode='merge';$('#fi').click()};
+$('#imR').onclick=()=>{imMode='replace';$('#fi').click()};
+$('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{
+  const o=JSON.parse(r.result);if(!o||!Array.isArray(o.cards))throw 0;
+  const N=norm(o,imMode!=='replace');
+  if(imMode==='replace'){if(!confirm('Replace everything with this file?'))return;N.lastBackup=S.lastBackup;S=N}
+  else{let add=0;const map={};
+   N.cards.forEach(c=>{const m=S.cards.find(x=>x.v===c.v&&x.c===c.c);if(m)map[c.id]=m.id;else{S.cards.push(c);map[c.id]=c.id;add++}});
+   N.folders.forEach(f=>{let m=S.folders.find(x=>x.name.toLowerCase()===f.name.toLowerCase());const nw=!m;if(nw){m={id:S.folders.some(x=>x.id===f.id)?uid():f.id,name:f.name,ids:[],pp:[]};if(f.dk&&!S.folders.some(x=>x.dk===f.dk))m.dk=f.dk;S.folders.push(m)}
+    f.ids.forEach((i,x)=>{const t=map[i];if(t&&(nw||!m.ids.includes(t))){m.ids.push(t);m.pp.push(f.pp[x]||'')}})});
+   Object.entries(N.log).forEach(([k,v])=>S.log[k]=Math.max(S.log[k]||0,v));
+   Object.entries(N.scn).forEach(([k,v])=>S.scn[k]=Math.min(S.scn[k]||99,v));S.ps=Object.assign({},S.ps,N.ps);
+   S.spBest=Math.max(S.spBest,N.spBest);S.stBest=Math.max(S.stBest,N.stBest);
+   if(N.daily&&N.daily.d===day()&&!(S.daily&&S.daily.d===day())){N.daily.ids=N.daily.ids.map(i=>map[i]||'');S.daily=N.daily}
+   $('#bm').textContent=add+' new commands added.'}
+  dailyOn=false;seqPos=0;cleanD();dlLabel();optUI();clearForm();selT=new Set();
+  cleanF();syncTags();save();tags();folderOpts();renderStats();if(imMode==='replace')$('#bm').textContent='Replaced with '+N.cards.length+' commands.'
+ }catch(x){$('#bm').textContent='That file is not a valid NetCmd backup.'}};
+ r.readAsText(f);e.target.value=''};
+
+const optUI=()=>{$('#oFull').checked=S.opt.full;$('#oVary').checked=S.opt.vary;$('#oOut').checked=S.opt.out};
+S=norm((()=>{try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.cards))return o}catch(e){}return{cards:SEED,fix:1}})());
+cleanF();syncTags();cleanD();optUI();folderOpts();dlLabel();pick();
+</script></main></body></html>
