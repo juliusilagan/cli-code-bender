@@ -44,6 +44,8 @@ input.t{position:absolute;opacity:0;width:1px;height:1px}
 .bars i{flex:1;background:var(--ac);min-height:2px;border-radius:2px 2px 0 0}
 .term{background:#0b121b;color:#c3cfdd;border-radius:8px;padding:12px 16px;margin:10px 0;font:13px/1.45 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;white-space:pre;overflow:auto}
 #scX{max-height:380px;cursor:text}#scX form{display:flex;align-items:flex-end;gap:8px}#scX input{flex:1;min-width:120px;background:none;border:0;padding:0;color:#4fd39a;font:inherit;outline:0}#scX:focus-within{outline:2px solid var(--ac)}
+.note{background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:8px 12px;margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea{resize:vertical}textarea.nin{width:100%;margin-bottom:6px;padding:3px 8px}
 #stk{visibility:hidden;font-weight:700;border:2px solid currentColor;border-radius:20px;padding:1px 12px;font-size:14px}
 #ban{position:fixed;left:50%;top:28%;transform:translateX(-50%);opacity:0;pointer-events:none;z-index:9;background:var(--pn);color:var(--ink);border:2px solid var(--ac);border-radius:14px;padding:10px 26px;font-size:26px;font-weight:800;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.3)}
 .fx{position:fixed;left:50%;top:32%;pointer-events:none;z-index:8}.fx i{position:absolute;width:8px;height:12px;border-radius:2px}
@@ -67,6 +69,7 @@ input.t{position:absolute;opacity:0;width:1px;height:1px}
  <div class="box" id="card">
   <div><span id="chip" class="chip"></span> <span id="mode" class="mu sm"></span></div>
   <p id="desc" style="margin:8px 0 0"></p><div id="vals" class="m sm mu"></div>
+  <div class="note" id="note" hidden></div>
   <div class="tgt" id="tgt"></div>
   <input class="t" id="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the command">
   <div class="res" id="res" role="status"></div><div class="term" id="help" hidden></div><div class="term" id="out" tabindex="0" aria-label="Sample output" hidden></div><div id="oq" hidden></div>
@@ -105,6 +108,7 @@ input.t{position:absolute;opacity:0;width:1px;height:1px}
  <div class="box"><div class="f">
   <select id="nV" aria-label="Vendor"><option value="cisco">Cisco IOS</option><option value="xr">IOS XR</option><option value="nx">NX-OS</option><option value="junos">Junos</option><option value="nokia">Nokia SR OS</option></select>
   <input type="text" id="nC" class="m" placeholder="Command" aria-label="Command">
+  <textarea id="nN" class="w" rows="2" style="order:-1" placeholder="Note before this command (optional). Drill shows it above the CLI." aria-label="Note before this command"></textarea>
   <input type="text" id="nD" class="w" placeholder="What it does" aria-label="Description">
   <div id="nTg" class="w bar" style="margin:0;max-height:120px;overflow:auto"></div>
   <input type="text" id="nT" class="w" placeholder="New tags, comma separated" aria-label="New tags">
@@ -195,8 +199,8 @@ nokia~admin save~Save the configuration~config`.split('\n').map(l=>{const p=l.sp
 function norm(o,fresh){const map=Object.create(null),used=new Set(fresh?S.cards.map(c=>c.id):[]),num=(x,hi)=>Math.min(hi,Math.max(0,Number.isFinite(+x)?+x:0)),str=x=>typeof x==='string'?x:'',arr=x=>Array.isArray(x)?x:[],obj=x=>x&&typeof x==='object'?x:{};
  const id=x=>{const n=/^[\w-]{1,40}$/.test(x)&&!used.has(x)?String(x):uid();used.add(n);return n};
  const cards=arr(o.cards).filter(c=>c&&Object.hasOwn(VN,c.v)&&typeof c.c==='string'&&c.c.trim()).map(c=>{const n=id(c.id);map[c.id]=n;
-  return{id:n,v:c.v,c:c.c,d:str(c.d),t:arr(c.t).filter(t=>typeof t==='string'&&t.trim()),box:Math.round(num(c.box,5)),due:num(c.due,8e15),att:num(c.att,1e9),miss:num(c.miss,1e9),best:num(c.best,1e6),ty:num(c.ty,1e9),p:str(c.p)}});
- const folders=arr(o.folders).filter(f=>f&&f.name).map(f=>{const ids=arr(f.ids),pp=Array.isArray(f.pp)?f.pp:ids.map(i=>obj(f.ps)[i]),n={id:id(f.id),name:String(f.name),ids:ids.map(i=>map[i]||''),pp:ids.map((_,k)=>str(pp[k]))};if(typeof f.dk==='string')n.dk=f.dk;return n});
+  return{id:n,v:c.v,c:c.c,d:str(c.d),t:arr(c.t).filter(t=>typeof t==='string'&&t.trim()),box:Math.round(num(c.box,5)),due:num(c.due,8e15),att:num(c.att,1e9),miss:num(c.miss,1e9),best:num(c.best,1e6),ty:num(c.ty,1e9),p:str(c.p),n:str(c.n)}});
+ const folders=arr(o.folders).filter(f=>f&&f.name).map(f=>{const ids=arr(f.ids),pp=Array.isArray(f.pp)?f.pp:ids.map(i=>obj(f.ps)[i]),n={id:id(f.id),name:String(f.name),ids:ids.map(i=>map[i]||''),pp:ids.map((_,k)=>str(pp[k])),nt:ids.map((_,k)=>str(arr(f.nt)[k]))};if(typeof f.dk==='string')n.dk=f.dk;return n});
  const log={},ps={},scn={};Object.entries(obj(o.log)).forEach(([k,v])=>{if(/^\d{4}-\d\d-\d\d$/.test(k))log[k]=num(v,1e6)});
  Object.keys(VN).forEach(v=>{if(str(obj(o.ps)[v]))ps[v]=o.ps[v]});
  SCN.forEach(x=>{const n=num(obj(o.scn)[x.id],99);if(n)scn[x.id]=n});
@@ -211,8 +215,8 @@ function migrate(o){if(o.fix>=1)return o;o.fix=1;const E='[edit]\\nuser@router#'
   const need=(c,d,t)=>{let x=o.cards.find(y=>y.v==='cisco'&&y.c===c);if(!x){x=mk('cisco',c,d,t);o.cards.push(x)}return x.id};
   let k;
   [['edit-config exclusive','configure exclusive','Open the candidate config exclusively'],['quit-config','exit all','Leave the candidate config']].forEach(([a,b,d])=>{if((k=at(a))<0||f.dk!=='SR OS MD-CLI: Interface change')return;const x=o.cards.find(y=>y.id===f.ids[k]),y=o.cards.find(z=>z.v==='nokia'&&z.c===b);if(y)f.ids[k]=y.id;else Object.assign(x,{c:b,d,box:0,due:0})});
-  if(f.dk==='ENCOR: QoS'&&(k=at('match dscp ef'))>=0&&at('exit')<0){f.ids.splice(k+1,0,need('exit','Return to global config mode','encor,qos'));f.pp.splice(k+1,0,'Router(config-cmap)#')}
-  if(f.dk==='ENCOR: OSPF'&&(k=at('passive-interface default'))>=0&&at('no passive-interface gigabitethernet0/0')<0){f.ids.splice(k+1,0,need('no passive-interface gigabitethernet0/0','Allow OSPF neighbors on the uplink again','encor,ospf'));f.pp.splice(k+1,0,'')}});
+  if(f.dk==='ENCOR: QoS'&&(k=at('match dscp ef'))>=0&&at('exit')<0){f.ids.splice(k+1,0,need('exit','Return to global config mode','encor,qos'));f.pp.splice(k+1,0,'Router(config-cmap)#');f.nt.splice(k+1,0,'')}
+  if(f.dk==='ENCOR: OSPF'&&(k=at('passive-interface default'))>=0&&at('no passive-interface gigabitethernet0/0')<0){f.ids.splice(k+1,0,need('no passive-interface gigabitethernet0/0','Allow OSPF neighbors on the uplink again','encor,ospf'));f.pp.splice(k+1,0,'');f.nt.splice(k+1,0,'')}});
  return o}
 let S;
 let saveWarned=false;
@@ -652,7 +656,7 @@ function adv(){clearTimeout(advT);if(seqLen)seqPos++;
  pick()}
 function modeTxt(){$('#mode').textContent=stepTxt+(showCmd()?'Copy it exactly':'Recall it, then press Enter'+(hint?'. Hint used, so the level will not go up':''))}
 function pick(){clearTimeout(advT);
- const tg=S.folders.find(x=>x.id===$('#fF').value),fo=dailyOn?{id:'__d',name:'Daily 10',ids:S.daily.ids,pp:[]}:(tg&&$('#fOrd').checked?tg:null),now=Date.now();
+ const tg=S.folders.find(x=>x.id===$('#fF').value),fo=dailyOn?{id:'__d',name:'Daily 10',ids:S.daily.ids,pp:[],nt:[]}:(tg&&$('#fOrd').checked?tg:null),now=Date.now();
  $('#fV').disabled=!!fo;
  const f=fo?fo.ids.map(i=>S.cards.find(c=>c.id===i)).filter(Boolean):filt();
  $('#empty').hidden=!!f.length;$('#card').hidden=!f.length;
@@ -674,6 +678,8 @@ function pick(){clearTimeout(advT);
  ['help','out','oq'].forEach(i=>$('#'+i).hidden=true);
  ['chk','tab','hlp'].forEach(i=>$('#'+i).hidden=shown0);
  $('#chip').className='chip '+cur.v;$('#chip').textContent=VN[cur.v];
+ const nk=tg&&!dailyOn?(fo?seqPos:tg.ids.indexOf(cur.id)):-1,nt=nk>=0?noteAt(tg,nk):cur.n||'';
+ $('#note').hidden=!nt;$('#note').textContent=S.opt.vary?vary(nt,vmap,true):nt;
  $('#desc').textContent=(fo&&!dailyOn&&$('#fM').value==='blind')?'Task: '+fo.name:(cdesc||'(no description)');
  const vs=shown0?[]:tok(cmd,cur.v).filter(isVal);$('#vals').hidden=!vs.length;$('#vals').textContent='Values to use: '+vs.join('  ');
  modeTxt();paint();ses();inp.focus()}
@@ -750,14 +756,14 @@ $('#fF').onchange=()=>{dailyOn=false;seqPos=0;pick()};
 let editId=null;
 function renderNotes(){renderFolders();
  const q=$('#q').value.toLowerCase(),v=$('#qV').value;
- const L=S.cards.filter(c=>(!v||c.v===v)&&(!q||(c.c+' '+c.d+' '+c.t.join(' ')).toLowerCase().includes(q)));
- $('#list').innerHTML=L.length?L.map(c=>`<div class="row"><span class="chip ${c.v}">${VN[c.v]}</span><div class="g"><div class="cmd">${esc(c.c)}</div><div class="sm mu">${esc(c.d)}${c.t.length?' ('+esc(c.t.join(', '))+')':''}</div></div>
+ const L=S.cards.filter(c=>(!v||c.v===v)&&(!q||(c.c+' '+c.d+' '+c.t.join(' ')+' '+notesOf(c).join(' ')).toLowerCase().includes(q)));
+ $('#list').innerHTML=L.length?L.map(c=>`<div class="row"><span class="chip ${c.v}">${VN[c.v]}</span><div class="g">${notesOf(c).map(x=>`<div class="sm" style="white-space:pre-wrap">Note: ${esc(x)}</div>`).join('')}<div class="cmd">${esc(c.c)}</div><div class="sm mu">${esc(c.d)}${c.t.length?' ('+esc(c.t.join(', '))+')':''}</div></div>
  <span class="sm mu">Level ${c.box}</span><button data-a="cp" data-i="${c.id}">Copy</button><button data-a="ed" data-i="${c.id}">Edit</button><button data-a="rm" data-i="${c.id}">Delete</button></div>`).join(''):'<span class="mu">No matches.</span>'}
 $('#list').onclick=e=>{const a=e.target.dataset.a,c=S.cards.find(x=>x.id===e.target.dataset.i);if(!a||!c)return;
  if(a==='cp'){try{navigator.clipboard.writeText(c.c)}catch(x){}}
  if(a==='rm'&&confirm('Delete this command and its progress?')){S.cards=S.cards.filter(x=>x!==c);S.folders.forEach(f=>dropCard(f,c.id));cleanD();dlLabel();if(editId===c.id){clearForm();selT=new Set()}save();tags();folderOpts();renderNotes()}
- if(a==='ed'){editId=c.id;$('#nV').value=c.v;$('#nC').value=c.c;$('#nD').value=c.d;$('#nT').value='';selT=new Set(c.t);renderTagPick();$('#nP').value=c.p||'';$('#nP').setAttribute('list','pl-'+c.v);$('#nS').textContent='Save changes';$('#nX').hidden=false;$('#nC').focus()}};
-function clearForm(){editId=null;['nC','nD','nT','nP'].forEach(i=>$('#'+i).value='');$('#nS').textContent='Add command';$('#nX').hidden=true}
+ if(a==='ed'){editId=c.id;$('#nV').value=c.v;$('#nC').value=c.c;$('#nD').value=c.d;$('#nT').value='';selT=new Set(c.t);renderTagPick();$('#nP').value=c.p||'';$('#nN').value=c.n||'';$('#nP').setAttribute('list','pl-'+c.v);$('#nS').textContent='Save changes';$('#nX').hidden=false;$('#nC').focus()}};
+function clearForm(){editId=null;['nC','nD','nT','nP','nN'].forEach(i=>$('#'+i).value='');$('#nS').textContent='Add command';$('#nX').hidden=true}
 $('#nX').onclick=()=>{clearForm();selT=new Set();renderTagPick()};
 $('#nS').onclick=()=>{
  const v=$('#nV').value,c=$('#nC').value.trim();if(!c){$('#nM').textContent='Enter a command first.';return}
@@ -766,11 +772,11 @@ $('#nS').onclick=()=>{
  if(dup){const nm=[...new Set([...selT].concat($('#nT').value.split(',').map(x=>x.trim()).filter(Boolean)))];
   if(!nm.length){$('#nM').textContent='That command already exists. Pick a tag to add it as another step.';return}
   const st=$('#nP').value.trim(),dd=$('#nD').value.trim();if(!dup.d&&dd)dup.d=dd;
-  nm.forEach(t=>{const f=tagOf(t);f.ids.push(dup.id);f.pp.push(st)});
+  nm.forEach(t=>{const f=tagOf(t);f.ids.push(dup.id);f.pp.push(st);f.nt[f.ids.length-1]=$('#nN').value.trim()});
   selT=new Set(nm.map(t=>tagOf(t).name));deriveTags();save();clearForm();
   $('#nM').textContent='Added another step of this command to: '+nm.join(', ')+'.';folderOpts();renderNotes();return}
- const n=mk(v,c,$('#nD').value.trim(),''),pp=$('#nP').value.trim();
- let sv;if(editId){const o=S.cards.find(x=>x.id===editId);if(o.c!==c)Object.assign(o,{box:0,due:0});Object.assign(o,{v,c,d:n.d,t:n.t,p:pp});sv=o}else{n.p=pp;S.cards.unshift(n);sv=n}
+ const n=mk(v,c,$('#nD').value.trim(),''),pp=$('#nP').value.trim();n.n=$('#nN').value.trim();
+ let sv;if(editId){const o=S.cards.find(x=>x.id===editId);if(o.c!==c)Object.assign(o,{box:0,due:0});Object.assign(o,{v,c,d:n.d,t:n.t,p:pp,n:n.n});sv=o}else{n.p=pp;S.cards.unshift(n);sv=n}
  setTags(sv,[...selT].concat($('#nT').value.split(',')));selT=editId?new Set():new Set(sv.t);
  save();clearForm();$('#nM').textContent='Saved.';tags();folderOpts();renderNotes()};
 $('#q').oninput=$('#qV').onchange=renderNotes;
@@ -884,7 +890,7 @@ compare~Diff the candidate against running~*(ex)[/configure router "Base" interf
 commit~Apply the candidate config
 exit all~Leave the candidate config~(ex)[/configure router "Base" interface "to-pe2"]\\nA:admin@sr1#`,'nokia','sros,mdcli']];
 const go=v=>document.querySelector('#nav [data-v="'+v+'"]').click();
-function installDeck(k){const d=DECKS[k],f={id:uid(),name:d[0],dk:d[0],ids:[],pp:[]},vd=d[3]||'cisco',tg=d[4]||'encor,'+d[0].split(': ')[1].toLowerCase();
+function installDeck(k){const d=DECKS[k],f={id:uid(),name:d[0],dk:d[0],ids:[],pp:[],nt:[]},vd=d[3]||'cisco',tg=d[4]||'encor,'+d[0].split(': ')[1].toLowerCase();
  d[2].split('\n').forEach(l=>{const p=l.split('~');let c=S.cards.find(x=>x.v===vd&&x.c===p[0]);
   if(!c){c=mk(vd,p[0],p[1],tg);S.cards.push(c)}
   f.ids.push(c.id);f.pp.push(p[2]||'')});
@@ -979,37 +985,42 @@ let selT=new Set();
 function renderTagPick(){const all=S.folders.map(f=>f.name).sort((a,b)=>a.localeCompare(b));
  $('#nTg').innerHTML=all.length?all.map(t=>`<button type="button" class="chip tg${selT.has(t)?' on':''}" data-t="${esc(t)}" aria-pressed="${selT.has(t)}">${esc(t)}</button>`).join(''):'<span class="sm mu">No tags yet. Type new ones below.</span>'}
 $('#nTg').onclick=e=>{const t=e.target.dataset.t;if(t===undefined)return;if(selT.has(t))selT.delete(t);else selT.add(t);renderTagPick()};
-function tagOf(name){let f=S.folders.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!f){f={id:uid(),name,ids:[],pp:[]};S.folders.push(f)}return f}
-function dropCard(f,id){const keep=f.ids.map((i,x)=>i===id?-1:x).filter(x=>x>=0);f.pp=keep.map(x=>f.pp[x]||'');f.ids=keep.map(x=>f.ids[x])}
-function cleanF(){S.folders.forEach(f=>{if(!f.pp)f.pp=f.ids.map(i=>(f.ps&&f.ps[i])||'');delete f.ps;
- const keep=f.ids.map((i,x)=>S.cards.some(c=>c.id===i)?x:-1).filter(x=>x>=0);f.pp=keep.map(x=>f.pp[x]||'');f.ids=keep.map(x=>f.ids[x])})}
+function tagOf(name){let f=S.folders.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!f){f={id:uid(),name,ids:[],pp:[],nt:[]};S.folders.push(f)}return f}
+function dropCard(f,id){const keep=f.ids.map((i,x)=>i===id?-1:x).filter(x=>x>=0);f.pp=keep.map(x=>f.pp[x]||'');f.nt=keep.map(x=>f.nt[x]||'');f.ids=keep.map(x=>f.ids[x])}
+function cleanF(){S.folders.forEach(f=>{if(!f.pp)f.pp=f.ids.map(i=>(f.ps&&f.ps[i])||'');delete f.ps;f.nt=f.nt||[];
+ const keep=f.ids.map((i,x)=>S.cards.some(c=>c.id===i)?x:-1).filter(x=>x>=0);f.pp=keep.map(x=>f.pp[x]||'');f.nt=keep.map(x=>f.nt[x]||'');f.ids=keep.map(x=>f.ids[x])})}
 function deriveTags(){S.cards.forEach(c=>{c.t=S.folders.filter(f=>f.ids.includes(c.id)).map(f=>f.name)})}
 function syncTags(){S.cards.forEach(c=>{(c.t||[]).forEach(t=>{const f=tagOf(t);if(!f.ids.includes(c.id)){f.ids.push(c.id);f.pp.push('')}})});deriveTags()}
 function setTags(card,names){const want=[...new Set(names.map(x=>x.trim()).filter(Boolean))];
  S.folders.forEach(f=>{if(f.ids.includes(card.id)&&!want.some(w=>w.toLowerCase()===f.name.toLowerCase())){dropCard(f,card.id)}});
  want.forEach(w=>{const f=tagOf(w);if(!f.ids.includes(card.id)){f.ids.push(card.id);f.pp.push('')}});deriveTags()}
+/* a step's own note, or the command's note the first time it appears in the tag */
+function noteAt(f,k){const c=S.cards.find(x=>x.id===f.ids[k]);return f.nt[k]||(c&&f.ids.indexOf(c.id)===k&&c.n)||''}
+const notesOf=c=>[...new Set([c.n].concat(...S.folders.map(f=>f.ids.map((i,k)=>i===c.id?f.nt[k]:''))).filter(Boolean))];
 function promptAt(f,k){for(let i=k;i>=0;i--)if(f.pp[i])return f.pp[i];return ''}
 function renderFolders(){
  const all=S.cards.slice().sort((a,b)=>a.c.localeCompare(b.c));
  $('#fl').innerHTML=S.folders.length?S.folders.map(f=>{const o=openF.has(f.id);
   return `<div class="row" style="flex-wrap:wrap"><div class="g"><b>${esc(f.name)}</b> <span class="sm mu">${f.ids.length} steps</span></div>
   <button data-a="fo" data-i="${f.id}">${o?'Hide':'Open'}</button><button data-a="fr" data-i="${f.id}">Rename</button><button data-a="fd" data-i="${f.id}">Delete</button>
-  ${o?`<div style="width:100%">`+(f.ids.length?f.ids.map((id,k)=>{const c=S.cards.find(x=>x.id===id);return c?`<div class="row"><span class="sm mu">${k+1}.</span><div class="g"><div class="cmd">${esc(c.c)}</div><input type="text" class="m sm pin" list="pl-${c.v}" data-f="${f.id}" data-k="${k}" value="${esc(f.pp[k]||'')}" placeholder="${esc(c.p||promptAt(f,k)||basePs(c.v))}" aria-label="CLI prompt for this step"></div><button data-a="fu" data-f="${f.id}" data-k="${k}">Up</button><button data-a="fv" data-f="${f.id}" data-k="${k}">Down</button><button data-a="fx" data-f="${f.id}" data-k="${k}">Remove</button></div>`:''}).join(''):'<p class="sm mu">Empty. Add steps below, or tag a command when saving it.</p>')+`<div class="bar" style="margin-top:8px"><select id="add-${f.id}" aria-label="Command to add">${all.map(c=>`<option value="${c.id}">${esc(VN[c.v]+': '+c.c)}</option>`).join('')}</select><button data-a="fa" data-i="${f.id}">Add step</button></div></div>`:''}</div>`}).join(''):'<p class="mu sm">No tags yet. Create one to group commands into a sequence.</p>'}
+  ${o?`<div style="width:100%">`+(f.ids.length?f.ids.map((id,k)=>{const c=S.cards.find(x=>x.id===id);return c?`<div class="row"><span class="sm mu">${k+1}.</span><div class="g"><textarea class="sm nin" rows="${Math.min(6,Math.max(1,(f.nt[k]||'').split('\n').length))}" data-f="${f.id}" data-k="${k}" placeholder="${esc(noteAt(f,k)||'Note before this step (optional)')}" aria-label="Note before this step">${esc(f.nt[k]||'')}</textarea><div class="cmd">${esc(c.c)}</div><input type="text" class="m sm pin" list="pl-${c.v}" data-f="${f.id}" data-k="${k}" value="${esc(f.pp[k]||'')}" placeholder="${esc(c.p||promptAt(f,k)||basePs(c.v))}" aria-label="CLI prompt for this step"></div><button data-a="fu" data-f="${f.id}" data-k="${k}">Up</button><button data-a="fv" data-f="${f.id}" data-k="${k}">Down</button><button data-a="fx" data-f="${f.id}" data-k="${k}">Remove</button></div>`:''}).join(''):'<p class="sm mu">Empty. Add steps below, or tag a command when saving it.</p>')+`<div class="bar" style="margin-top:8px"><select id="add-${f.id}" aria-label="Command to add">${all.map(c=>`<option value="${c.id}">${esc(VN[c.v]+': '+c.c)}</option>`).join('')}</select><button data-a="fa" data-i="${f.id}">Add step</button></div></div>`:''}</div>`}).join(''):'<p class="mu sm">No tags yet. Create one to group commands into a sequence.</p>'}
 $('#fl').onclick=e=>{const d=e.target.dataset,a=d.a,f=S.folders.find(x=>x.id===(d.f||d.i));if(!a||!f)return;const k=+d.k;
  if(a==='fo'){if(openF.has(f.id))openF.delete(f.id);else openF.add(f.id)}
  else if(a==='fr'){const n=prompt('Tag name',f.name);if(n&&n.trim()){const x=n.trim();if(S.folders.some(g=>g!==f&&g.name.toLowerCase()===x.toLowerCase())){$('#fM').textContent='A tag with that name already exists.';return}f.name=x;$('#fM').textContent=''}}
  else if(a==='fd'){if(!confirm('Delete this tag? The commands stay in your notes.'))return;S.folders=S.folders.filter(x=>x!==f)}
- else if(a==='fu'){if(k>0){[f.ids[k-1],f.ids[k]]=[f.ids[k],f.ids[k-1]];[f.pp[k-1],f.pp[k]]=[f.pp[k],f.pp[k-1]]}}
- else if(a==='fv'){if(k>=0&&k<f.ids.length-1){[f.ids[k+1],f.ids[k]]=[f.ids[k],f.ids[k+1]];[f.pp[k+1],f.pp[k]]=[f.pp[k],f.pp[k+1]]}}
- else if(a==='fx'){f.ids.splice(k,1);f.pp.splice(k,1)}
+ else if(a==='fu'){if(k>0){[f.ids[k-1],f.ids[k]]=[f.ids[k],f.ids[k-1]];[f.pp[k-1],f.pp[k]]=[f.pp[k],f.pp[k-1]];[f.nt[k-1],f.nt[k]]=[f.nt[k],f.nt[k-1]]}}
+ else if(a==='fv'){if(k>=0&&k<f.ids.length-1){[f.ids[k+1],f.ids[k]]=[f.ids[k],f.ids[k+1]];[f.pp[k+1],f.pp[k]]=[f.pp[k],f.pp[k+1]];[f.nt[k+1],f.nt[k]]=[f.nt[k],f.nt[k+1]]}}
+ else if(a==='fx'){f.ids.splice(k,1);f.pp.splice(k,1);f.nt.splice(k,1)}
  else if(a==='fa'){const s=$('#add-'+f.id);if(s&&s.value){f.ids.push(s.value);f.pp.push('')}}
  deriveTags();save();folderOpts();renderFolders()};
-$('#fl').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('pin'))return;
+$('#fl').addEventListener('change',e=>{const t=e.target;
+ if(t.classList.contains('nin')){const g=S.folders.find(x=>x.id===t.dataset.f);if(g){g.nt[+t.dataset.k]=t.value.trim();save()}return}
+ if(!t.classList.contains('pin'))return;
  const f=S.folders.find(x=>x.id===t.dataset.f);if(!f)return;f.pp[+t.dataset.k]=t.value.trim();save();renderFolders()});
 $('#fAdd').onclick=()=>{const n=$('#fN').value.trim();
  if(!n){$('#fM').textContent='Enter a tag name.';return}
  if(S.folders.some(f=>f.name.toLowerCase()===n.toLowerCase())){$('#fM').textContent='A tag with that name already exists.';return}
- const f={id:uid(),name:n,ids:[],pp:[]};S.folders.push(f);openF.add(f.id);$('#fN').value='';$('#fM').textContent='';save();folderOpts();renderFolders()};
+ const f={id:uid(),name:n,ids:[],pp:[],nt:[]};S.folders.push(f);openF.add(f.id);$('#fN').value='';$('#fM').textContent='';save();folderOpts();renderFolders()};
 
 /* stats and backup */
 function renderPrompts(){$('#pr').innerHTML=Object.keys(VN).map(v=>`<div class="row"><span class="chip ${v}">${esc(VN[v])}</span><div class="g"><input type="text" class="m sm pin" style="margin:0" data-v="${v}" list="pl-${v}" value="${esc((S.ps&&S.ps[v])||'')}" placeholder="${esc(PS[v])}" aria-label="Prompt for ${esc(VN[v])}"></div></div>`).join('')}
@@ -1037,9 +1048,10 @@ $('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRea
   const N=norm(o,imMode!=='replace');
   if(imMode==='replace'){if(!confirm('Replace everything with this file?'))return;N.lastBackup=S.lastBackup;S=N}
   else{let add=0;const map={};
-   N.cards.forEach(c=>{const m=S.cards.find(x=>x.v===c.v&&x.c===c.c);if(m)map[c.id]=m.id;else{S.cards.push(c);map[c.id]=c.id;add++}});
-   N.folders.forEach(f=>{let m=S.folders.find(x=>x.name.toLowerCase()===f.name.toLowerCase());const nw=!m;if(nw){m={id:S.folders.some(x=>x.id===f.id)?uid():f.id,name:f.name,ids:[],pp:[]};if(f.dk&&!S.folders.some(x=>x.dk===f.dk))m.dk=f.dk;S.folders.push(m)}
-    f.ids.forEach((i,x)=>{const t=map[i];if(t&&(nw||!m.ids.includes(t))){m.ids.push(t);m.pp.push(f.pp[x]||'')}})});
+   N.cards.forEach(c=>{const m=S.cards.find(x=>x.v===c.v&&x.c===c.c);if(m){map[c.id]=m.id;if(!m.n)m.n=c.n}else{S.cards.push(c);map[c.id]=c.id;add++}});
+   N.folders.forEach(f=>{let m=S.folders.find(x=>x.name.toLowerCase()===f.name.toLowerCase());const nw=!m;if(nw){m={id:S.folders.some(x=>x.id===f.id)?uid():f.id,name:f.name,ids:[],pp:[],nt:[]};if(f.dk&&!S.folders.some(x=>x.dk===f.dk))m.dk=f.dk;S.folders.push(m)}
+    f.ids.forEach((i,x)=>{const t=map[i];if(t&&(nw||!m.ids.includes(t))){m.ids.push(t);m.pp.push(f.pp[x]||'');m.nt[m.ids.length-1]=f.nt[x]||''}
+     else if(t&&f.nt[x]){const k=m.ids[x]===t?x:m.ids.indexOf(t);if(!m.nt[k])m.nt[k]=f.nt[x]}})});
    Object.entries(N.log).forEach(([k,v])=>S.log[k]=Math.max(S.log[k]||0,v));
    Object.entries(N.scn).forEach(([k,v])=>S.scn[k]=Math.min(S.scn[k]||99,v));S.ps=Object.assign({},S.ps,N.ps);
    S.spBest=Math.max(S.spBest,N.spBest);S.stBest=Math.max(S.stBest,N.stBest);
