@@ -120,7 +120,7 @@ textarea{resize:vertical}textarea.nin{width:100%;margin-bottom:6px;padding:3px 8
 <section id="notes" hidden>
  <div class="box"><div class="f">
   <select id="nV" aria-label="Vendor"><option value="cisco">Cisco IOS</option><option value="xr">IOS XR</option><option value="nx">NX-OS</option><option value="junos">Junos</option><option value="nokia">Nokia SR OS</option></select>
-  <input type="text" id="nC" class="m" placeholder="Command" aria-label="Command">
+  <input type="text" id="nC" class="m" placeholder="Command, with &lt;x&gt; where any value is fine" aria-label="Command">
   <textarea id="nN" class="w" rows="2" style="order:-1" placeholder="Note before this command (optional). Drill shows it above the CLI." aria-label="Note before this command"></textarea>
   <input type="text" id="nD" class="w" placeholder="What it does" aria-label="Description">
   <div id="nTg" class="w bar" style="margin:0;max-height:120px;overflow:auto"></div>
@@ -590,11 +590,28 @@ const XK={
 const KWD=/^(ipv[46]|rapid-pvst|ospf3?|ospfv3|level[12]|l2vpn|802\.1[a-z]+)$/i;
 const isVal=t=>/[\dA-Z"%*<]/.test(t)&&!KWD.test(t);
 const isIf=t=>{const m=t.match(/^([a-z-]+)(\d[\d\/.:]*)$/i);return m&&IFT.some(x=>x.startsWith(m[1].toLowerCase()))?m:null};
-function tok(s,v){const a=String(s).replace(/\|/g,' | ').match(/"[^"]*"|\S+/g)||[];if(!isC(v))return a;const o=[];
+function tok(s,v){const a=String(s).replace(/\|/g,' | ').match(/"[^"]*"|(?:<[^<>|]+>|\S)+/g)||[];if(!isC(v))return a;const o=[];
  for(let i=0;i<a.length;i++){const n=a[i+1]||'',l=a[i].toLowerCase();
-  if(/^[a-z-]+$/.test(l)&&((/^\d+(\/\d+)+(\.\d+)?$/.test(n)&&IFT.some(x=>x.startsWith(l)))||(/^\d+$/.test(n)&&l.length>1&&['loopback','port-channel','tunnel','bundle-ether'].some(x=>x.startsWith(l))))){o.push(a[i]+n);i++}
+  if(/^[a-z-]+$/.test(l)&&((l.length>1&&/^<[^<>]+>$/.test(n)&&IFT.some(x=>x.startsWith(l)))||(/^\d+(\/\d+)+(\.\d+)?$/.test(n)&&IFT.some(x=>x.startsWith(l)))||(/^\d+$/.test(n)&&l.length>1&&['loopback','port-channel','tunnel','bundle-ether'].some(x=>x.startsWith(l))))){o.push(a[i]+n);i++}
   else o.push(a[i])}
  return o}
+/* placeholders: <x>, <port> and so on accept any single value */
+const PH=/<[A-Za-z][^<>|]*>/,PHG=/<([A-Za-z][^<>|]*)>/g;
+function phMatch(t,e,v){
+ if(isC(v)){const m=e.match(/^([a-z-]+)<[^<>]+>$/i),a=isIf(t);if(m&&a){const x=a[1].toLowerCase(),y=m[1].toLowerCase();if(x===y)return 1;if(y.startsWith(x)&&IFT.filter(i=>i.startsWith(x)).length===1)return 2}}
+ const re=e.split(PHG).map((p,i)=>i%2?'.+':p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('');
+ return new RegExp('^'+re+'$',isC(v)?'i':'').test(t)?1:0}
+/* an example value, for copying and for Reveal */
+function phFill(c,v,m){const n=(lo,hi,d)=>S.opt.vary?rnd(lo,hi):d;
+ const kind=(w,pre)=>{w=w.toLowerCase();
+  if(/channel|loopback|tunnel|bundle/.test(pre))return n(1,99,10);
+  if(/ethernet|gige/.test(pre))return(v==='xr'?'0/0/0/'+n(0,3,0):v==='nx'?'1/'+n(1,24,1):'1/0/'+n(1,24,1));
+  if(/interface|port|intf/.test(w))return{cisco:'gigabitethernet1/0/'+n(1,24,1),xr:'gigabitethernet0/0/0/'+n(0,3,0),nx:'ethernet1/'+n(1,24,1),junos:'ge-0/0/'+n(0,9,0),nokia:'1/1/'+n(1,24,1)}[v];
+  if(/vlan/.test(w))return n(2,900,10);if(/\bmask/.test(w))return'255.255.255.0';if(/\basn?\b|remote-as|peer-as|autonomous/.test(w))return n(64512,65534,65001);
+  if(/\bip\b|addr|neighbor|host|peer|ping|prefix|network|router-id|hop/.test(w))return'10.'+n(1,250,1)+'.'+n(1,250,1)+'.1';
+  if(/name|desc|user|vrf|group/.test(w))return'TEST';return''};
+ return c.replace(PHG,(z,w,at)=>{const b=c.slice(0,at),pre=b.match(/\S*$/)[0].toLowerCase(),prev=(b.slice(0,b.length-pre.length).match(/(\S+)\s+$/)||['',''])[1].toLowerCase(),k='ph'+z.toLowerCase()+pre;
+  if(m[k]===undefined)m[k]=String(kind(w,pre||prev)||kind(prev,'')||n(1,99,10));return m[k]})}
 const label=t=>!isVal(t)?t:/^\d+(\.\d+){3}\/\d+$/.test(t)?'A.B.C.D/LEN':/^\d+(\.\d+){3}$/.test(t)?'A.B.C.D':/^\d+$/.test(t)?'<number>':/^([a-z]+-)?[a-z]*\d+(\/\d+)+/i.test(t)?'INTERFACE':'WORD';
 const LAB=new Set(['A.B.C.D/LEN','A.B.C.D','<number>','INTERFACE','WORD','<cr>']);
 function ctxOf(p,v){const s=p.replace(/\\n/g,'\n');
@@ -611,7 +628,7 @@ function tree(v,ctx){const root=Object.create(null);
  add(tok(cmd,v));return root}
 const FREE=new Set(['include','exclude','section','begin','match','except','description']);
 function word(t,e,v,prev){ /* 0 no match, 1 exact, 2 short form */
- if(t===e)return 1;if(FREE.has(prev))return 0;
+ if(t===e)return 1;if(PH.test(e))return phMatch(t,e,v);if(FREE.has(prev))return 0;
  if(isC(v)){const a=isIf(t),b=isIf(e);if(a&&b&&a[2]===b[2]){const x=a[1].toLowerCase(),y=b[1].toLowerCase();
    if(x===y)return 1;if(y.startsWith(x)&&IFT.filter(i=>i.startsWith(x)).length===1)return 2}}
  if(isVal(e))return 0;const q=isC(v)?t.toLowerCase():t;
@@ -682,11 +699,13 @@ function pick(){clearTimeout(advT);
   for(;i<pool.length-1;i++){r-=w[i];if(r<=0)break}
   cur=pool[i]}
  seqLen=fo?f.length:0;stepTxt=fo?(dailyOn?'Daily 10. ':'')+'Step '+(seqPos+1)+' of '+f.length+'. ':'';
+ done=false;rev=false;pl=0;
  curPs=(fo&&fo.pp[seqPos])||cur.p||(fo&&promptAt(fo,seqPos))||basePs(cur.v);
  /* one set of values per pass, so a sequence stays consistent */
  if(!fo||dailyOn||seqPos===0||mapFor!==fo.id)vmap={};mapFor=fo?fo.id:'';
  cmd=S.opt.vary?vary(cur.c,vmap):cur.c;cdesc=S.opt.vary?vary(cur.d,vmap,true):cur.d;
- t0=0;keys=0;errs=0;done=false;rev=false;pl=0;hint=false;bad=0;near=0;oqDone=true;shown0=!!showCmd();
+ if(showCmd()&&PH.test(cmd))cmd=phFill(cmd,cur.v,vmap);
+ t0=0;keys=0;errs=0;hint=false;bad=0;near=0;oqDone=true;shown0=!!showCmd();
  inp.value='';inp.readOnly=false;say('');$('#next').hidden=true;$('#rev').hidden=false;$('#skip').hidden=false;
  ['help','out','oq'].forEach(i=>$('#'+i).hidden=true);
  ['chk','tab','hlp'].forEach(i=>$('#'+i).hidden=shown0);
@@ -694,7 +713,8 @@ function pick(){clearTimeout(advT);
  const nk=tg&&!dailyOn?(fo?seqPos:tg.ids.indexOf(cur.id)):-1,nt=nk>=0?noteAt(tg,nk):cur.n||'';
  $('#note').hidden=!nt;$('#note').textContent=S.opt.vary?vary(nt,vmap,true):nt;
  $('#desc').textContent=(fo&&!dailyOn&&$('#fM').value==='blind')?'Task: '+fo.name:(cdesc||'(no description)');
- const vs=shown0?[]:tok(cmd,cur.v).filter(isVal);$('#vals').hidden=!vs.length;$('#vals').textContent='Values to use: '+vs.join('  ');
+ const vs=shown0?[]:tok(cmd,cur.v).filter(isVal);const fx=vs.filter(x=>!PH.test(x)),an=vs.filter(x=>PH.test(x));
+ $('#vals').hidden=!vs.length;$('#vals').textContent=(fx.length?'Values to use: '+fx.join('  ')+(an.length?'. ':''):'')+(an.length?'Any value works for: '+an.join('  '):'');
  modeTxt();paint();ses();inp.focus()}
 function paint(){
  const T=cmd,v=inp.value;let h='';const sp1=ch=>ch===' '?' ':esc(ch);
@@ -726,7 +746,8 @@ function check(){if(!cur||done||showCmd())return;const v=inp.value.trim();inp.fo
  if(r.ok){finish(r.short);return}
  fxBad(tgt,true);
  if(r.amb){near++;say('% Ambiguous command: "'+r.amb+'" could be '+r.c.slice(0,6).join(', ')+'. Type more letters.','var(--bad)');return}
- if(isTypo(v.replace(/\s+/g,' '),cmd)){near++;say('Close. There is a typo: fix it and press Enter.','var(--bad)');return}
+ const ta=tok(v,cur.v),tb=tok(cmd,cur.v);
+ if(isTypo(ta.join(' '),tb.map((e,i)=>PH.test(e)&&ta.length===tb.length&&phMatch(ta[i],e,cur.v)?ta[i]:e).join(' '))){near++;say('Close. There is a typo: fix it and press Enter.','var(--bad)');return}
  bad++;streakBreak();
  say((r.good?'Not quite. The first '+(r.good===1?'word is':r.good+' words are')+' right.':'Not the right command.')+' Try again, or use Reveal.','var(--bad)')}
 /* good: up one level if due. hold: typo or hint. fail and reveal: down one or two. Copying stops at level 2. */
@@ -758,7 +779,7 @@ $('#oq').onclick=e=>{const b=e.target.closest('.opt');if(!b||oqDone)return;oqDon
  $('#oq').querySelectorAll('.opt').forEach(x=>{if(x.dataset.k==='0')x.classList.add('ok');else if(x===b)x.classList.add('no')});
  $('#oqR').textContent=(ok?'Correct. ':'Not quite. ')+OUT[cur.v+'|'+cur.c].w;if(ok){fxGood(b);streakUp()}else{fxBad(b,true);streakBreak()}inp.focus({preventScroll:true})};
 function skip(){if(cur&&!done&&!seqLen){cur.due=Math.max(cur.due,Date.now()+60000);save()}adv()}
-$('#rev').onclick=()=>{if(cur&&!rev&&!done){if(shown0){inp.focus();return}rev=true;streakBreak();inp.value='';pl=0;['chk','tab','hlp','help'].forEach(i=>$('#'+i).hidden=true);say('Type it once to continue.');modeTxt();paint()}inp.focus()};
+$('#rev').onclick=()=>{if(cur&&!rev&&!done){if(shown0){inp.focus();return}rev=true;if(PH.test(cmd))cmd=phFill(cmd,cur.v,vmap);streakBreak();inp.value='';pl=0;['chk','tab','hlp','help'].forEach(i=>$('#'+i).hidden=true);say('Type it once to continue.');modeTxt();paint()}inp.focus()};
 $('#skip').onclick=skip;$('#next').onclick=adv;tgt.onclick=()=>inp.focus();
 $('#chk').onclick=check;$('#tab').onclick=complete;$('#hlp').onclick=help;
 ['fV','fM'].forEach(i=>$('#'+i).onchange=pick);$('#fOrd').onchange=()=>{seqPos=0;pick()};
